@@ -3,10 +3,17 @@
 # ---- Build ----
 FROM golang:1.26-alpine AS build
 WORKDIR /src
+# Libraries first, on their own layer: it's reused until go.mod or go.sum
+# change, so most builds skip downloading them.
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-# tidy fills in any go.sum entries that are missing, then build a static binary.
+# tidy fills in any go.sum entries that are missing (fast: the libraries are
+# already here), then build a static binary. The compile cache speeds up
+# rebuilds on the same machine.
 ARG VERSION=dev
-RUN go mod tidy && \
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    go mod tidy && \
     CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
       -o /out/blockparty ./cmd/blockparty
 
