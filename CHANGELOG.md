@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.1
+
+- LAN Games and the Friends tab now share one copy of the console
+  connection fixes, so a change for a future Minecraft update covers
+  both. Nothing changes for players.
+- With `LOG_LEVEL=debug`, the log shows each step of a Friends tab join,
+  as it already did for LAN Games, so one that fails shows where.
+- Faster releases: the container image builds while the tests run, and
+  reuses what hasn't changed from the last build.
+
 ## 1.8.0
 
 - **Friends' consoles join from the Friends tab.** In Settings → Friends
