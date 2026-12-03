@@ -26,7 +26,6 @@ import (
 
 	"github.com/df-mc/go-nethernet"
 	"github.com/df-mc/go-nethernet/endpoint"
-	"github.com/pion/ice/v4"
 	"github.com/pion/webrtc/v4"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -184,19 +183,10 @@ func identityIssuer(key *ecdsa.PrivateKey) func(context.Context) (*nethernet.Ide
 // webrtcAPI pins NetherNet's gameplay traffic to a known UDP port range so it
 // can be forwarded on a router, and advertises the public IP when one is set.
 func webrtcAPI(cfg *Config) *webrtc.API {
-	var s webrtc.SettingEngine
-	// Multicast DNS isn't needed (consoles reach us by IP) and would bind 5353.
-	s.SetICEMulticastDNSMode(ice.MulticastDNSModeDisabled)
-	if err := s.SetEphemeralUDPPortRange(cfg.RTCPortMin, cfg.RTCPortMax); err != nil {
-		slog.Warn("could not limit WebRTC ports", "error", err)
-	}
 	if ip := advertisedIP(cfg); ip.IsValid() {
-		// Advertise the public IP as an extra (server-reflexive) candidate so
-		// home devices still use the LAN address and friends use the public one.
-		s.SetNAT1To1IPs([]string{ip.String()}, webrtc.ICECandidateTypeSrflx)
 		slog.Info("NetherNet tells consoles outside the house to connect to this internet address", "ip", ip)
 	}
-	return webrtc.NewAPI(webrtc.WithSettingEngine(s))
+	return newWebRTCAPI(cfg, webrtcOptions{publicIP: true})
 }
 
 // advertisedIP is the internet address consoles outside the house connect

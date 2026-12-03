@@ -9,14 +9,14 @@ import (
 )
 
 // pionLogs passes the WebRTC library's connection-setup logs (ICE: checks
-// sent and received, pairs found, state changes) for LAN joins to the
-// panel's log at debug (with LOG_LEVEL=debug), so a console that can't
+// sent and received, pairs found, state changes) for console joins on one
+// route ("lan", "xbox") to the panel's log at debug (with LOG_LEVEL=debug), so a console that can't
 // connect shows why. Other parts (SCTP logs every packet, mDNS every
 // device on the network) stay quiet.
-type pionLogs struct{}
+type pionLogs struct{ route string }
 
-func (pionLogs) NewLogger(scope string) logging.LeveledLogger {
-	return pionLogger{l: slog.Default().With("src", "webrtc-lan", "scope", scope), quiet: scope != "ice"}
+func (p pionLogs) NewLogger(scope string) logging.LeveledLogger {
+	return pionLogger{l: slog.Default().With("src", "webrtc-"+p.route, "scope", scope), quiet: scope != "ice"}
 }
 
 type pionLogger struct {

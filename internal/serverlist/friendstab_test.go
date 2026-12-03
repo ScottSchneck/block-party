@@ -92,11 +92,12 @@ func TestFriendsTabListensOnEachConnection(t *testing.T) {
 	}
 }
 
-// Answers keep the identity only for consoles whose offer had one.
+// Answers keep the identity only for consoles whose offer had one (LAN and
+// Friends tab share this; see consolejoin.go).
 func TestAnswerIdentityFollowsOffer(t *testing.T) {
 	rec := &recordingSignaling{}
-	a := &answerIdentity{Signaling: rec}
-	w := offerWatcher{nopNotifier{}, a}
+	a := newConsoleSignaling(rec, "test")
+	w := consoleNotifier{nopNotifier{}, a}
 	w.NotifySignal(&nethernet.Signal{Type: nethernet.SignalTypeOffer, ConnectionID: 1, Data: "v=0\r\n"})
 	w.NotifySignal(&nethernet.Signal{Type: nethernet.SignalTypeOffer, ConnectionID: 2, Data: "v=0\r\na=identity:x\r\n"})
 	answer := "v=0\r\na=identity:abc\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n"
