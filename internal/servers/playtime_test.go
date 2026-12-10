@@ -63,7 +63,7 @@ func TestFriendlyTime(t *testing.T) {
 }
 
 func TestKidLeft(t *testing.T) {
-	k := Kid{Name: "Ava", Players: []string{"Ava Plays", "ava_java"},
+	k := Kid{Name: "Amy", Players: []string{"Amy Plays", "amy_java"},
 		Limit: Limit{On: true, School: 60, Weekend: 120},
 		Hours: Hours{On: true, School: Span{"07:00", "20:00"}, Weekend: Span{"08:00", "21:00"}}}
 	thu := day(t, "2026-10-22 15:00")
@@ -86,8 +86,8 @@ func TestKidLeft(t *testing.T) {
 	if left, _, _ := k.left(day(t, "2026-10-22 20:10"), 0); left != 20*time.Minute {
 		t.Errorf("extra time pushes bedtime back too: %v", left)
 	}
-	// A console player on a Java server is ".Ava_Plays".
-	if !k.plays(".Ava_Plays") || !k.plays("AVA_JAVA") || k.plays("Sam") {
+	// A console player on a Java server is ".Amy_Plays".
+	if !k.plays(".Amy_Plays") || !k.plays("AMY_JAVA") || k.plays("Sid") {
 		t.Error("names")
 	}
 	if _, _, ok := (Kid{}).left(thu, 0); ok {
@@ -98,11 +98,11 @@ func TestKidLeft(t *testing.T) {
 func TestPlayedOnClipsToTheDay(t *testing.T) {
 	d := day(t, "2026-10-22 00:00")
 	sessions := []Session{
-		{Name: "Ava Plays", Start: day(t, "2026-10-21 23:30"), End: day(t, "2026-10-22 00:30")},
-		{Name: ".Ava_Plays", Start: day(t, "2026-10-22 10:00"), End: day(t, "2026-10-22 11:00")},
-		{Name: "Sam", Start: day(t, "2026-10-22 10:00"), End: day(t, "2026-10-22 11:00")},
+		{Name: "Amy Plays", Start: day(t, "2026-10-21 23:30"), End: day(t, "2026-10-22 00:30")},
+		{Name: ".Amy_Plays", Start: day(t, "2026-10-22 10:00"), End: day(t, "2026-10-22 11:00")},
+		{Name: "Sid", Start: day(t, "2026-10-22 10:00"), End: day(t, "2026-10-22 11:00")},
 	}
-	k := Kid{Players: []string{"Ava Plays"}}
+	k := Kid{Players: []string{"Amy Plays"}}
 	if got := playedOn(d, sessions, k.plays); got != 90*time.Minute {
 		t.Errorf("played %v", got)
 	}
@@ -135,27 +135,27 @@ func fmtInts(v []int) string { return fmt.Sprint(v) }
 
 func TestKidRules(t *testing.T) {
 	m := New(Options{DataDir: t.TempDir()})
-	if err := m.SaveKid("", Kid{Name: "  Ava ", Players: []string{"Ava Plays", " ava plays ", ""}, Limit: Limit{On: true}}); err != nil {
+	if err := m.SaveKid("", Kid{Name: "  Amy ", Players: []string{"Amy Plays", " amy plays ", ""}, Limit: Limit{On: true}}); err != nil {
 		t.Fatal(err)
 	}
 	ks := m.playtime.kids()
-	if len(ks) != 1 || ks[0].Name != "Ava" || len(ks[0].Players) != 1 || ks[0].Limit.School != DefaultLimit.School {
+	if len(ks) != 1 || ks[0].Name != "Amy" || len(ks[0].Players) != 1 || ks[0].Limit.School != DefaultLimit.School {
 		t.Fatalf("kid %+v", ks)
 	}
-	if err := m.SaveKid("", Kid{Name: "ava"}); err == nil {
+	if err := m.SaveKid("", Kid{Name: "amy"}); err == nil {
 		t.Error("two kids with one name")
 	}
-	if err := m.SaveKid("", Kid{Name: "Sam", Players: []string{".Ava_Plays"}}); err == nil {
+	if err := m.SaveKid("", Kid{Name: "Sid", Players: []string{".Amy_Plays"}}); err == nil {
 		t.Error("a player can only be one kid's")
 	}
-	if err := m.SaveKid("", Kid{Name: "Sam", Limit: Limit{On: true, School: -5}}); err == nil {
+	if err := m.SaveKid("", Kid{Name: "Sid", Limit: Limit{On: true, School: -5}}); err == nil {
 		t.Error("a negative limit")
 	}
-	if err := m.GiveExtraTime("Ava", 15); err != nil {
+	if err := m.GiveExtraTime("Amy", 15); err != nil {
 		t.Fatal(err)
 	}
-	m.GiveExtraTime("Ava", 15)
-	if err := m.SaveKid("Ava", Kid{Name: "Ava", Players: []string{"Ava Plays", "ava_java"}}); err != nil {
+	m.GiveExtraTime("Amy", 15)
+	if err := m.SaveKid("Amy", Kid{Name: "Amy", Players: []string{"Amy Plays", "amy_java"}}); err != nil {
 		t.Fatal(err)
 	}
 	ks = m.playtime.kids()
@@ -164,10 +164,10 @@ func TestKidRules(t *testing.T) {
 	}
 	// Kept in a file.
 	m2 := New(Options{DataDir: m.opts.DataDir})
-	if ks := m2.playtime.kids(); len(ks) != 1 || ks[0].Name != "Ava" {
+	if ks := m2.playtime.kids(); len(ks) != 1 || ks[0].Name != "Amy" {
 		t.Errorf("reloaded %+v", ks)
 	}
-	if err := m.DeleteKid("ava"); err != nil || len(m.playtime.kids()) != 0 {
+	if err := m.DeleteKid("amy"); err != nil || len(m.playtime.kids()) != 0 {
 		t.Errorf("delete: %v", err)
 	}
 }
@@ -220,27 +220,27 @@ func TestPlayTimeOnAServer(t *testing.T) {
 	if err := s.SetHours(Hours{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.SaveKid("", Kid{Name: "Ava", Players: []string{"Ava Plays"}, Limit: Limit{On: true, School: 60, Weekend: 60}}); err != nil {
+	if err := m.SaveKid("", Kid{Name: "Amy", Players: []string{"Amy Plays"}, Limit: Limit{On: true, School: 60, Weekend: 60}}); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now()
-	m.history.add(Session{Server: s.ID(), Name: "Ava Plays", Start: now.Add(-60 * time.Minute), End: now.Add(-1*time.Minute - 30*time.Second)})
+	m.history.add(Session{Server: s.ID(), Name: "Amy Plays", Start: now.Add(-60 * time.Minute), End: now.Add(-1*time.Minute - 30*time.Second)})
 	if midnight(now.Add(-60*time.Minute)) != midnight(now) {
 		t.Skip("too close to midnight for this part")
 	}
-	s.Command("join Ava Plays")
-	waitFor(t, s, "Ava joined", func(st Status) bool { return len(st.Players) == 1 })
+	s.Command("join Amy Plays")
+	waitFor(t, s, "Amy joined", func(st Status) bool { return len(st.Players) == 1 })
 	m.playtime.pass(now)
-	waitConsole(t, s, `tell "Ava Plays" You have 2 minutes of play left today.`)
+	waitConsole(t, s, `tell "Amy Plays" You have 2 minutes of play left today.`)
 	m.playtime.pass(now.Add(2 * time.Minute))
-	waitConsole(t, s, `kick "Ava Plays" That's all your play time for today. See you tomorrow!`)
+	waitConsole(t, s, `kick "Amy Plays" That's all your play time for today. See you tomorrow!`)
 
 	// Leaving records the visit, and history is kept in a file.
-	s.Command("leave Ava Plays")
-	waitFor(t, s, "Ava left", func(st Status) bool { return len(st.Players) == 0 })
+	s.Command("leave Amy Plays")
+	waitFor(t, s, "Amy left", func(st Status) bool { return len(st.Players) == 0 })
 	m.saves.Wait()
 	b, err := os.ReadFile(filepath.Join(m.opts.DataDir, "play-history.json"))
-	if err != nil || strings.Count(string(b), "Ava Plays") != 2 {
+	if err != nil || strings.Count(string(b), "Amy Plays") != 2 {
 		t.Errorf("history file: %s %v", b, err)
 	}
 	if v := m.PlayTime(); len(v.Kids) != 1 || v.Kids[0].Today < 59 || v.Kids[0].Left == nil || *v.Kids[0].Left > 2 {
@@ -250,11 +250,11 @@ func TestPlayTimeOnAServer(t *testing.T) {
 		t.Errorf("week %+v", w)
 	}
 	// A stopped server ends everyone's visit.
-	s.Command("join Sam")
-	waitFor(t, s, "Sam joined", func(st Status) bool { return len(st.Players) == 1 })
+	s.Command("join Sid")
+	waitFor(t, s, "Sid joined", func(st Status) bool { return len(st.Players) == 1 })
 	s.Stop()
 	waitFor(t, s, "stopped", state(StateStopped))
-	if v := m.PlayTime(); len(v.Others) != 1 || v.Others[0].Name != "Sam" {
+	if v := m.PlayTime(); len(v.Others) != 1 || v.Others[0].Name != "Sid" {
 		t.Errorf("others %+v", v.Others)
 	}
 }

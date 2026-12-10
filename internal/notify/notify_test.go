@@ -135,7 +135,7 @@ func TestSenders(t *testing.T) {
 	}))
 	defer srv.Close()
 	ctx := context.Background()
-	e := Event{Kind: Crash, Title: "Ava’s Server crashed", Text: "It stopped unexpectedly."}
+	e := Event{Kind: Crash, Title: "Amy’s Server crashed", Text: "It stopped unexpectedly."}
 
 	if err := sendNtfy(ctx, Ntfy{Server: srv.URL, Topic: "blockparty-x", Token: "tk"}, e); err != nil {
 		t.Fatal(err)
@@ -158,7 +158,7 @@ func TestSenders(t *testing.T) {
 		} `json:"embeds"`
 	}
 	json.Unmarshal([]byte(bodies[1]), &d)
-	if d.Content != "" || d.Mentions == nil || len(d.Embeds) != 1 || d.Embeds[0].Title != "Ava’s Server crashed" ||
+	if d.Content != "" || d.Mentions == nil || len(d.Embeds) != 1 || d.Embeds[0].Title != "Amy’s Server crashed" ||
 		d.Embeds[0].Description != "It stopped unexpectedly." || d.Embeds[0].Color != 0xd83c3e || d.Embeds[0].Footer.Text != e.Server {
 		t.Errorf("discord: %s", bodies[1])
 	}
@@ -237,7 +237,7 @@ func TestEmail(t *testing.T) {
 	c := Email{Host: "127.0.0.1", Port: port, From: "panel@example.com", To: []string{"dad@example.com"}}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := sendEmail(ctx, c, Event{Kind: Crash, Title: "Ava’s Server crashed", Text: "Line one\nLine two"}); err != nil {
+	if err := sendEmail(ctx, c, Event{Kind: Crash, Title: "Amy’s Server crashed", Text: "Line one\nLine two"}); err != nil {
 		t.Fatal(err)
 	}
 	msg := <-got

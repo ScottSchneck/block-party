@@ -12,7 +12,7 @@ func TestParsePlayerServer(t *testing.T) {
 		want                Server
 	}{
 		{"play.example.com", "", "", Server{Name: "play.example.com", Address: "play.example.com", Port: 19132}},
-		{" 192.168.1.50 ", "19140", "Ava", Server{Name: "Ava", Address: "192.168.1.50", Port: 19140}},
+		{" 192.168.1.50 ", "19140", "Amy", Server{Name: "Amy", Address: "192.168.1.50", Port: 19140}},
 		{"play.example.com:19200", "19132", "", Server{Name: "play.example.com:19200", Address: "play.example.com", Port: 19200}},
 		{"mc.example.net.", "19132", strings.Repeat("x", 40), Server{Name: strings.Repeat("x", 32), Address: "mc.example.net", Port: 19132}},
 	}
@@ -41,18 +41,18 @@ func TestParsePlayerServer(t *testing.T) {
 
 func TestPlayerStore(t *testing.T) {
 	st := newPlayerStore(t.TempDir())
-	key := playerKey("2533274815313881", "Kemikal Halo")
+	key := playerKey("2535400000000123", "Steve Builder")
 	a := Server{Name: "A", Address: "a.example.com", Port: 19132}
 	b := Server{Name: "B", Address: "b.example.com", Port: 19140}
-	if err := st.add(key, "Kemikal Halo", a); err != nil {
+	if err := st.add(key, "Steve Builder", a); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.add(key, "Kemikal Halo", b); err != nil {
+	if err := st.add(key, "Steve Builder", b); err != nil {
 		t.Fatal(err)
 	}
 	// Saving the same address and port again replaces it.
 	renamed := Server{Name: "A2", Address: "A.example.com", Port: 19132}
-	if err := st.add(key, "Kemikal Halo", renamed); err != nil {
+	if err := st.add(key, "Steve Builder", renamed); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := st.list(key)

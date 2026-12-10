@@ -170,7 +170,7 @@ func TestServerLifecycle(t *testing.T) {
 	}
 	// While friends outside can join, consoles are also told the range at
 	// the home's internet address.
-	m.SetHostAddresses(func() HostAddresses { return HostAddresses{Home: "10.0.1.117", Internet: "203.0.113.7"} })
+	m.SetHostAddresses(func() HostAddresses { return HostAddresses{Home: "192.168.1.117", Internet: "203.0.113.7"} })
 	s.mu.Lock()
 	err = s.applyPanelProperties(false)
 	s.mu.Unlock()
@@ -198,17 +198,17 @@ func TestServerLifecycle(t *testing.T) {
 	}
 
 	// Players come and go.
-	if err := s.Command("join Kemikal Halo"); err != nil {
+	if err := s.Command("join Steve Builder"); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, s, "player joined", func(st Status) bool { return len(st.Players) == 1 && st.Players[0].Name == "Kemikal Halo" })
-	s.Command("leave Kemikal Halo")
+	waitFor(t, s, "player joined", func(st Status) bool { return len(st.Players) == 1 && st.Players[0].Name == "Steve Builder" })
+	s.Command("leave Steve Builder")
 	waitFor(t, s, "player left", func(st Status) bool { return len(st.Players) == 0 })
 
 	// Owner changes that an update must keep.
 	propsPath := filepath.Join(s.dir(), "server.properties")
 	os.WriteFile(propsPath, []byte(strings.Replace(readFile(t, propsPath), "gamemode=survival", "gamemode=creative", 1)), 0o644)
-	os.WriteFile(filepath.Join(s.dir(), "allowlist.json"), []byte(`[{"name":"Kemikal Halo"}]`), 0o644)
+	os.WriteFile(filepath.Join(s.dir(), "allowlist.json"), []byte(`[{"name":"Steve Builder"}]`), 0o644)
 	os.MkdirAll(filepath.Join(s.dir(), "worlds", "Bedrock level"), 0o755)
 	os.WriteFile(filepath.Join(s.dir(), "worlds", "Bedrock level", "level.dat"), []byte("world"), 0o644)
 
@@ -224,7 +224,7 @@ func TestServerLifecycle(t *testing.T) {
 	if !strings.Contains(readFile(t, propsPath), "gamemode=creative") {
 		t.Error("update overwrote server.properties")
 	}
-	if !strings.Contains(readFile(t, filepath.Join(s.dir(), "allowlist.json")), "Kemikal Halo") {
+	if !strings.Contains(readFile(t, filepath.Join(s.dir(), "allowlist.json")), "Steve Builder") {
 		t.Error("update overwrote the allowlist")
 	}
 	if readFile(t, filepath.Join(s.dir(), "worlds", "Bedrock level", "level.dat")) != "world" {
@@ -348,8 +348,8 @@ func TestProperties(t *testing.T) {
 
 func TestIDsAndPorts(t *testing.T) {
 	m := New(Options{DataDir: t.TempDir()})
-	m.servers["ava-s-server"] = newServer(m, Meta{ID: "ava-s-server", Port: 19134, PortV6: 19135})
-	if id := m.newID("Ava's Server"); id != "ava-s-server-2" {
+	m.servers["amy-s-server"] = newServer(m, Meta{ID: "amy-s-server", Port: 19134, PortV6: 19135})
+	if id := m.newID("Amy's Server"); id != "amy-s-server-2" {
 		t.Errorf("id %q", id)
 	}
 	if id := m.newID("!!!"); id != "server" {

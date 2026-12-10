@@ -486,7 +486,7 @@ func ownIPv4() (netip.Addr, error) {
 	case 1:
 		return found[0], nil
 	case 0:
-		return netip.Addr{}, errors.New("LIST_IP isn't set and this container has no IPv4 address: set LIST_IP to its IP on your home network (for example 10.0.1.116)")
+		return netip.Addr{}, errors.New("LIST_IP isn't set and this container has no IPv4 address: set LIST_IP to its IP on your home network (for example 192.168.1.116)")
 	}
 	return netip.Addr{}, fmt.Errorf("LIST_IP isn't set and this container has several addresses (%v): set LIST_IP to the one on your home network", found)
 }

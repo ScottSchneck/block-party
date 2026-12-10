@@ -84,7 +84,7 @@ func TestNetherNetIdentityVerifiesASelfSignedLogin(t *testing.T) {
 
 	// Without the sign-in service nothing is verified, but the key is still returned.
 	later, _ := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
-	if key, _ := recordOfferIdentity(context.Background(), signedToken(t, microsoft, offerClaims(later, "Sam")), nil); key == nil {
+	if key, _ := recordOfferIdentity(context.Background(), signedToken(t, microsoft, offerClaims(later, "Sid")), nil); key == nil {
 		t.Fatal("the offer key should still be returned")
 	}
 	if _, ok := offerIdentity(login.MarshalPublicKey(&later.PublicKey)); ok {

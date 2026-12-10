@@ -1802,7 +1802,7 @@ function renderBackups(v, id) {
   $("plan-help").replaceChildren(
     "A server nobody has played on since its last backup is skipped, so the kept backups aren't all the same. Backups you make by hand stay until you delete them; the panel also keeps the last 5 from before updates and 3 from before restores. ",
     `Times use the panel's clock: ${v.timeZone}, now ${v.now}.`,
-    ...(utc ? [el("span", { class: "warn" }, " To use your own time zone, set TZ (Unraid does this itself; with docker run, add -e TZ=America/Denver or yours).")] : []));
+    ...(utc ? [el("span", { class: "warn" }, " To use your own time zone, set TZ (Unraid does this itself; with docker run, add -e TZ=America/New_York or yours).")] : []));
   $("backups-last-error").textContent = v.lastError || "";
   $("backups-last-error").hidden = !v.lastError;
   $("backup-now").disabled = v.running;
@@ -4112,7 +4112,7 @@ async function loadJoinInfo() {
   showCurseForgeFind();
 }
 
-// ownerName is the owner's username, for "ask Scott".
+// ownerName is the owner's username, for "ask Alex".
 function ownerWord() { return (joinInfo && joinInfo.owner) || "the owner"; }
 function ownerName() { return el("b", {}, ownerWord()); }
 
@@ -4426,7 +4426,7 @@ async function renderChecklist() {
     ? checkItem(true, `Your gamertag is ${g.ownerGamertag}.`)
     : checkItem(false, "Add your gamertag in step 1 so you're never locked out of your own servers."));
   items.push(g.timeZoneIsUTC
-    ? checkItem(false, "The panel's clock is on UTC, so a 4 am backup would run at the wrong time. Set TZ to your time zone (for example America/Denver): Unraid does this itself; with docker run, add -e TZ=America/Denver.")
+    ? checkItem(false, "The panel's clock is on UTC, so a 4 am backup would run at the wrong time. Set TZ to your time zone (for example America/New_York): Unraid does this itself; with docker run, add -e TZ=America/New_York.")
     : checkItem(true, `Time zone: ${g.timeZone}.`));
   if (g.backupsOff.length) items.push(checkItem(false, `Automatic backups are off for: ${g.backupsOff.join(", ")}.`));
   if (g.neverBackedUp.length) items.push(checkItem(false, `Not backed up yet: ${g.neverBackedUp.join(", ")}. The first automatic backup runs within a minute or two; or press Back up now on its Backups tab.`));

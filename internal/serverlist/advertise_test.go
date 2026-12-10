@@ -18,7 +18,7 @@ func TestAdvertisedIP(t *testing.T) {
 		{"", Outside{Enabled: true, IP: found}, "198.51.100.7"},
 		{"", Outside{Enabled: false, IP: found}, ""},
 		{"203.0.113.9", Outside{Enabled: true, IP: found}, "203.0.113.9"},
-		{"", Outside{Enabled: true, IP: netip.MustParseAddr("10.0.1.1")}, ""},
+		{"", Outside{Enabled: true, IP: netip.MustParseAddr("192.168.1.1")}, ""},
 	} {
 		cfg := &Config{}
 		if c.public != "" {

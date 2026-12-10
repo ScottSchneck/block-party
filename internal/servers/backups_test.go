@@ -295,9 +295,9 @@ func TestScheduledBackupsSkipQuietServersAndKeepN(t *testing.T) {
 		t.Fatalf("quiet server backed up again: %d", n)
 	}
 	for i := 2; i <= 4; i++ {
-		s.Command("join Kemikal Halo")
+		s.Command("join Steve Builder")
 		waitFor(t, s, "joined", func(st Status) bool { return len(st.Players) == 1 })
-		s.Command("leave Kemikal Halo")
+		s.Command("leave Steve Builder")
 		waitFor(t, s, "left", func(st Status) bool { return len(st.Players) == 0 })
 		s.scheduledBackup(now.Add(time.Duration(i) * time.Hour))
 		time.Sleep(1100 * time.Millisecond) // distinct file names

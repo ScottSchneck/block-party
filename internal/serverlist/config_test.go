@@ -63,7 +63,7 @@ func TestConnectionSettings(t *testing.T) {
 		{map[string]string{"SIGNALING": "http"}, true, true, "both", 0},
 		{map[string]string{"RAKNET": "false"}, false, true, "nethernet", 0},
 	} {
-		t.Setenv("LIST_IP", "10.0.1.117")
+		t.Setenv("LIST_IP", "192.168.1.117")
 		for _, k := range []string{"CONNECTION", "NETHERNET_NAMES", "SIGNALING", "RAKNET"} {
 			t.Setenv(k, "")
 		}
@@ -89,7 +89,7 @@ func TestConnectionSettings(t *testing.T) {
 
 func TestExtraSignalingPorts(t *testing.T) {
 	for value, want := range map[string]int{"": 2, "none": 0, "off": 0, "8080": 1} {
-		t.Setenv("LIST_IP", "10.0.1.117")
+		t.Setenv("LIST_IP", "192.168.1.117")
 		t.Setenv("EXTRA_SIGNALING_PORTS", value)
 		c, err := LoadConfig()
 		if err != nil {
@@ -116,12 +116,12 @@ func TestListIPFromInterface(t *testing.T) {
 		}
 	}
 	t.Setenv("LIST_IP", "")
-	interfaceAddrs = addrs("127.0.0.1/8", "::1/128", "10.0.1.117/24", "fe80::1/64", "169.254.3.4/16")
+	interfaceAddrs = addrs("127.0.0.1/8", "::1/128", "192.168.1.117/24", "fe80::1/64", "169.254.3.4/16")
 	c, err := LoadConfig()
-	if err != nil || c.ListIP.String() != "10.0.1.117" {
+	if err != nil || c.ListIP.String() != "192.168.1.117" {
 		t.Fatalf("one address: %v %v", c, err)
 	}
-	interfaceAddrs = addrs("127.0.0.1/8", "10.0.1.117/24", "192.168.9.2/24")
+	interfaceAddrs = addrs("127.0.0.1/8", "192.168.1.117/24", "192.168.9.2/24")
 	if _, err := LoadConfig(); err == nil || !strings.Contains(err.Error(), "several") {
 		t.Errorf("two addresses: %v", err)
 	}
@@ -130,8 +130,8 @@ func TestListIPFromInterface(t *testing.T) {
 		t.Error("no address")
 	}
 	// LIST_IP still wins.
-	t.Setenv("LIST_IP", "10.0.1.50")
-	if c, err := LoadConfig(); err != nil || c.ListIP.String() != "10.0.1.50" {
+	t.Setenv("LIST_IP", "192.168.1.50")
+	if c, err := LoadConfig(); err != nil || c.ListIP.String() != "192.168.1.50" {
 		t.Errorf("LIST_IP: %v %v", c, err)
 	}
 }

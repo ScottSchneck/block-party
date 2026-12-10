@@ -107,11 +107,11 @@ func TestRouterForwards(t *testing.T) {
 	if ip, err := g.externalIP(ctx); err != nil || ip.String() != "203.0.113.5" {
 		t.Errorf("external %v %v", ip, err)
 	}
-	local := netip.MustParseAddr("10.0.1.117")
+	local := netip.MustParseAddr("192.168.1.117")
 	if perm, err := g.addMapping(ctx, Port{19144, "UDP", "Kids <Survival>"}, local); err != nil || perm {
 		t.Fatalf("add: %v %v", perm, err)
 	}
-	if f.forwards["UDP/19144"] != "10.0.1.117" || f.leases["UDP/19144"] != "3600" {
+	if f.forwards["UDP/19144"] != "192.168.1.117" || f.leases["UDP/19144"] != "3600" {
 		t.Errorf("forwards %v %v", f.forwards, f.leases)
 	}
 	f.permOnly = true
@@ -156,11 +156,11 @@ func TestManagerOpensWhatsOpen(t *testing.T) {
 	var mu sync.Mutex
 	list := []Server{
 		{ID: "kids", Name: "Kids Survival", Port: 19144, Open: true},
-		{ID: "dad", Name: "Schneck World", Port: 19142},
+		{ID: "dad", Name: "Family World", Port: 19142},
 		{ID: "risky", Name: "Test", Port: 19134, Open: true, Problem: "the allowlist is off"},
 	}
 	opts := Options{
-		DataDir: dir, LocalIP: netip.MustParseAddr("10.0.1.117"), ListPort: 19132, DNSPort: 53,
+		DataDir: dir, LocalIP: netip.MustParseAddr("192.168.1.117"), ListPort: 19132, DNSPort: 53,
 		LookupURLs: []string{ipSrv.URL}, GatewayURL: f.srv.URL + "/desc.xml",
 		Servers: func() []Server { mu.Lock(); defer mu.Unlock(); return append([]Server(nil), list...) },
 	}
@@ -231,7 +231,7 @@ func TestManagerOpensWhatsOpen(t *testing.T) {
 	}
 	// Closing a server closes its forward; the router's own forwards stay.
 	f.mu.Lock()
-	f.forwards["UDP/25565"] = "10.0.1.50"
+	f.forwards["UDP/25565"] = "192.168.1.50"
 	f.mu.Unlock()
 	mu.Lock()
 	list[0].Open = false
@@ -268,7 +268,7 @@ func TestManagerOpensWhatsOpen(t *testing.T) {
 	}
 	// Another device took TCP 53 meanwhile: stopping mustn't close its forward.
 	f.mu.Lock()
-	f.forwards["TCP/53"] = "10.0.1.50"
+	f.forwards["TCP/53"] = "192.168.1.50"
 	f.mu.Unlock()
 	cancel()
 	<-done

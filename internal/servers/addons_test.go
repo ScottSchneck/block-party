@@ -186,7 +186,7 @@ func TestWorlds(t *testing.T) {
 	up := filepath.Join(dir, "Castle.mcworld")
 	writeZip(t, up, map[string]string{
 		"My Castle/level.dat":     "castle",
-		"My Castle/levelname.txt": "Ava's Castle: v2",
+		"My Castle/levelname.txt": "Amy's Castle: v2",
 		"My Castle/db/000001.ldb": "data",
 		"__MACOSX/._level.dat":    "junk",
 	})
@@ -194,7 +194,7 @@ func TestWorlds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.World.Folder != "Ava's Castle v2" || res.Playing {
+	if res.World.Folder != "Amy's Castle v2" || res.Playing {
 		t.Errorf("added: %+v", res)
 	}
 	// Uploading again doesn't replace it.
@@ -202,7 +202,7 @@ func TestWorlds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res2.World.Folder != "Ava's Castle v2 2" || !res2.Playing {
+	if res2.World.Folder != "Amy's Castle v2 2" || !res2.Playing {
 		t.Errorf("second: %+v", res2)
 	}
 	waitFor(t, s, "running again", state(StateRunning))
@@ -210,7 +210,7 @@ func TestWorlds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v.Current != "Ava's Castle v2 2" || len(v.Worlds) != 3 || !v.Worlds[0].Current {
+	if v.Current != "Amy's Castle v2 2" || len(v.Worlds) != 3 || !v.Worlds[0].Current {
 		t.Errorf("worlds: %+v", v)
 	}
 	if err := s.PlayWorld("../../etc"); err == nil {
@@ -223,7 +223,7 @@ func TestWorlds(t *testing.T) {
 	// Download: a zip with level.dat at the top.
 	var buf bytes.Buffer
 	waitFor(t, s, "running", state(StateRunning))
-	if err := s.ExportWorld(ctx, "Ava's Castle v2", &buf); err != nil {
+	if err := s.ExportWorld(ctx, "Amy's Castle v2", &buf); err != nil {
 		t.Fatal(err)
 	}
 	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
@@ -247,10 +247,10 @@ func TestWorlds(t *testing.T) {
 	if err := s.DeleteWorld("Bedrock level"); err == nil {
 		t.Error("deleted the current world")
 	}
-	if err := s.DeleteWorld("Ava's Castle v2 2"); err != nil {
+	if err := s.DeleteWorld("Amy's Castle v2 2"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(s.worldDir("Ava's Castle v2 2")); err == nil {
+	if _, err := os.Stat(s.worldDir("Amy's Castle v2 2")); err == nil {
 		t.Error("not deleted")
 	}
 	var kept string
@@ -266,7 +266,7 @@ func TestWorlds(t *testing.T) {
 	if err := s.Restore(kept); err != nil {
 		t.Fatal(err)
 	}
-	if readFileT(t, filepath.Join(s.worldDir("Ava's Castle v2 2"), "level.dat")) != "castle" || s.Status().State != StateRunning {
+	if readFileT(t, filepath.Join(s.worldDir("Amy's Castle v2 2"), "level.dat")) != "castle" || s.Status().State != StateRunning {
 		t.Error("deleted world not put back")
 	}
 	if err := s.Restore(kept); err == nil {

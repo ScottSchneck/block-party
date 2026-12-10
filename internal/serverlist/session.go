@@ -246,7 +246,7 @@ func fromOutside(remote net.Addr) bool {
 }
 
 // remoteIP shortens NetherNet's long peer description ("<id> (<id>) (udp4
-// host 10.0.1.20:5000 ...)") to just the console's address.
+// host 192.168.1.20:5000 ...)") to just the console's address.
 var addrPattern = regexp.MustCompile(`(\d{1,3}(?:\.\d{1,3}){3}:\d+)`)
 
 func remoteIP(a net.Addr) string {

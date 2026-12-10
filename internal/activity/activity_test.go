@@ -11,7 +11,7 @@ func TestLogKeepsTheNewest(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "activity.jsonl")
 	l := Open(path)
 	for i := 0; i < keep+50; i++ {
-		l.Add(Entry{User: "Ava", ServerID: strconv.Itoa(i % 2), Text: strconv.Itoa(i)})
+		l.Add(Entry{User: "Amy", ServerID: strconv.Itoa(i % 2), Text: strconv.Itoa(i)})
 	}
 	got := l.List(3, func(e Entry) bool { return e.ServerID == "1" })
 	if len(got) != 3 || got[0].Text != strconv.Itoa(keep+49) || got[1].Text != strconv.Itoa(keep+47) {
@@ -23,7 +23,7 @@ func TestLogKeepsTheNewest(t *testing.T) {
 	}
 	// A big file is rewritten with just the newest entries.
 	l2.size = maxFile
-	l2.Add(Entry{User: "Sam", Text: "last"})
+	l2.Add(Entry{User: "Sid", Text: "last"})
 	st, _ := os.Stat(path)
 	if st.Size() >= maxFile {
 		t.Errorf("not rewritten: %d", st.Size())

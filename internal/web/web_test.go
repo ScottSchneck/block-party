@@ -26,7 +26,7 @@ func newTestServer(t *testing.T) (*Server, string) {
 	t.Helper()
 	s, dir := newBareServer(t)
 	code := strings.TrimSpace(readFile(t, filepath.Join(dir, "setup-code")))
-	token, err := s.auth.Setup(context.Background(), "192.0.2.1", code, "Scott", testPassword)
+	token, err := s.auth.Setup(context.Background(), "192.0.2.1", code, "Alex", testPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,14 +237,14 @@ func TestSetupSignInAndOut(t *testing.T) {
 		t.Fatalf("state: %v", st)
 	}
 	code := strings.TrimSpace(readFile(t, filepath.Join(dir, "setup-code")))
-	if w := call(h, "POST", "/api/auth/setup", `{"code":"wrong","username":"Scott","password":"long enough pw"}`); w.Code != 401 {
+	if w := call(h, "POST", "/api/auth/setup", `{"code":"wrong","username":"Alex","password":"long enough pw"}`); w.Code != 401 {
 		t.Errorf("wrong code: %d", w.Code)
 	}
-	if w := call(h, "POST", "/api/auth/setup", `{"code":"`+code+`","username":"Scott","password":"short"}`); w.Code != 400 {
+	if w := call(h, "POST", "/api/auth/setup", `{"code":"`+code+`","username":"Alex","password":"short"}`); w.Code != 400 {
 		t.Errorf("short password: %d", w.Code)
 	}
 	// The code works without dashes and in capitals too.
-	w := call(h, "POST", "/api/auth/setup", `{"code":"`+strings.ToUpper(strings.ReplaceAll(code, "-", ""))+`","username":"Scott","password":"long enough pw"}`)
+	w := call(h, "POST", "/api/auth/setup", `{"code":"`+strings.ToUpper(strings.ReplaceAll(code, "-", ""))+`","username":"Alex","password":"long enough pw"}`)
 	cookie := sessionFrom(t, w)
 	if _, err := os.Stat(filepath.Join(dir, "setup-code")); err == nil {
 		t.Error("setup code should be used up")
@@ -256,7 +256,7 @@ func TestSetupSignInAndOut(t *testing.T) {
 		t.Errorf("signed in after setup: %d", w.Code)
 	}
 	json.Unmarshal(call(h, "GET", "/api/auth/state", "", cookie).Body.Bytes(), &st)
-	if st["mode"] != "signedIn" || st["username"] != "Scott" {
+	if st["mode"] != "signedIn" || st["username"] != "Alex" {
 		t.Errorf("state: %v", st)
 	}
 	// Sign out, then back in (the username isn't case-sensitive).
@@ -264,10 +264,10 @@ func TestSetupSignInAndOut(t *testing.T) {
 	if w := call(h, "GET", "/api/servers", "", cookie); w.Code != 401 {
 		t.Errorf("after sign-out: %d", w.Code)
 	}
-	if w := call(h, "POST", "/api/auth/login", `{"username":"Scott","password":"nope nope"}`); w.Code != 401 {
+	if w := call(h, "POST", "/api/auth/login", `{"username":"Alex","password":"nope nope"}`); w.Code != 401 {
 		t.Errorf("wrong password: %d", w.Code)
 	}
-	cookie = sessionFrom(t, call(h, "POST", "/api/auth/login", `{"username":"scott","password":"long enough pw"}`))
+	cookie = sessionFrom(t, call(h, "POST", "/api/auth/login", `{"username":"alex","password":"long enough pw"}`))
 	// Sessions survive a panel restart.
 	s2, err := New(Options{DataDir: dir, TLS: true}, s.mgr)
 	if err != nil {
@@ -293,7 +293,7 @@ func TestOldPanelPasswordIsTheSetupCode(t *testing.T) {
 	if st["usesOldPassword"] != true {
 		t.Errorf("state: %v", st)
 	}
-	sessionFrom(t, call(h, "POST", "/api/auth/setup", `{"code":"oldsecretpassword","username":"Scott","password":"long enough pw"}`))
+	sessionFrom(t, call(h, "POST", "/api/auth/setup", `{"code":"oldsecretpassword","username":"Alex","password":"long enough pw"}`))
 	if _, err := os.Stat(filepath.Join(dir, "panel-password")); err == nil {
 		t.Error("old password file should be removed")
 	}
@@ -303,9 +303,9 @@ func TestLockoutAndReset(t *testing.T) {
 	s, dir := newTestServer(t)
 	h := s.routes()
 	for i := 0; i < 5; i++ {
-		call(h, "POST", "/api/auth/login", `{"username":"Scott","password":"wrong wrong"}`)
+		call(h, "POST", "/api/auth/login", `{"username":"Alex","password":"wrong wrong"}`)
 	}
-	w := call(h, "POST", "/api/auth/login", `{"username":"Scott","password":"`+testPassword+`"}`)
+	w := call(h, "POST", "/api/auth/login", `{"username":"Alex","password":"`+testPassword+`"}`)
 	if w.Code != http.StatusTooManyRequests || w.Header().Get("Retry-After") == "" {
 		t.Errorf("should be locked: %d %s", w.Code, w.Body)
 	}
@@ -351,7 +351,7 @@ func TestChangePasswordSignsOutOtherBrowsers(t *testing.T) {
 	h := s.routes()
 	c1, _ := testCookies.Load(s)
 	mine := c1.(*http.Cookie)
-	other := sessionFrom(t, call(h, "POST", "/api/auth/login", `{"username":"Scott","password":"`+testPassword+`"}`))
+	other := sessionFrom(t, call(h, "POST", "/api/auth/login", `{"username":"Alex","password":"`+testPassword+`"}`))
 	if w := call(h, "POST", "/api/auth/password", `{"current":"wrong","new":"a new password"}`, mine); w.Code == 200 {
 		t.Error("wrong current password accepted")
 	}
@@ -361,7 +361,7 @@ func TestChangePasswordSignsOutOtherBrowsers(t *testing.T) {
 	if call(h, "GET", "/api/servers", "", mine).Code != 200 || call(h, "GET", "/api/servers", "", other).Code != 401 {
 		t.Error("only this browser should stay signed in")
 	}
-	sessionFrom(t, call(h, "POST", "/api/auth/login", `{"username":"Scott","password":"a new password"}`))
+	sessionFrom(t, call(h, "POST", "/api/auth/login", `{"username":"Alex","password":"a new password"}`))
 }
 
 func TestSetupGuide(t *testing.T) {
@@ -372,12 +372,12 @@ func TestSetupGuide(t *testing.T) {
 	if w.Code != 200 || strings.Contains(w.Body.String(), "null") || !strings.Contains(w.Body.String(), `"setupDone":false`) {
 		t.Errorf("guide: %d %s", w.Code, w.Body)
 	}
-	if w := call(h, "POST", "/api/setup-guide/gamertag", `{"gamertag":"Kemikal Halo","everywhere":true}`, c.(*http.Cookie)); w.Code != 200 {
+	if w := call(h, "POST", "/api/setup-guide/gamertag", `{"gamertag":"Steve Builder","everywhere":true}`, c.(*http.Cookie)); w.Code != 200 {
 		t.Errorf("gamertag: %d %s", w.Code, w.Body)
 	}
 	call(h, "POST", "/api/setup-guide/done", `{"done":true}`, c.(*http.Cookie))
 	w = call(h, "GET", "/api/setup-guide", "", c.(*http.Cookie))
-	if !strings.Contains(w.Body.String(), `"setupDone":true`) || !strings.Contains(w.Body.String(), `"ownerGamertag":"Kemikal Halo"`) {
+	if !strings.Contains(w.Body.String(), `"setupDone":true`) || !strings.Contains(w.Body.String(), `"ownerGamertag":"Steve Builder"`) {
 		t.Errorf("guide after: %s", w.Body)
 	}
 }
@@ -411,7 +411,7 @@ func TestPrefsAndUpdates(t *testing.T) {
 func TestServerLogQuietsHandshakes(t *testing.T) {
 	var buf strings.Builder
 	l := serverLog{slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo}))}
-	l.Write([]byte("http: TLS handshake error from 10.0.1.252:58142: remote error: tls: unknown certificate\n"))
+	l.Write([]byte("http: TLS handshake error from 192.168.1.252:58142: remote error: tls: unknown certificate\n"))
 	if buf.Len() != 0 {
 		t.Errorf("handshake error logged at info: %q", buf.String())
 	}

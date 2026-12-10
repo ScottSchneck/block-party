@@ -14,14 +14,14 @@ func TestFriendsOutsideFollowThePanel(t *testing.T) {
 	o := Outside{}
 	cfg.OutsideInfo = func() Outside { return o }
 	d := newDNSServer(cfg)
-	home := &net.UDPAddr{IP: net.ParseIP("10.0.1.20"), Port: 5000}
+	home := &net.UDPAddr{IP: net.ParseIP("192.168.1.20"), Port: 5000}
 	away := &net.UDPAddr{IP: net.ParseIP("198.51.100.7"), Port: 5000}
 
 	// Off: consoles outside get nothing, and home is unchanged.
 	if m := ask(t, d, "198.51.100.7", "geo.hivebedrock.network", dns.TypeA); m.Rcode != dns.RcodeRefused {
 		t.Errorf("answered while off: %v", m)
 	}
-	if h := transferHost(cfg, away); h != "10.0.1.116" {
+	if h := transferHost(cfg, away); h != "192.168.1.116" {
 		t.Errorf("transfer while off: %s", h)
 	}
 
@@ -33,7 +33,7 @@ func TestFriendsOutsideFollowThePanel(t *testing.T) {
 	if h := transferHost(cfg, away); h != "203.0.113.9" {
 		t.Errorf("transfer outside: %s", h)
 	}
-	if h := transferHost(cfg, home); h != "10.0.1.116" {
+	if h := transferHost(cfg, home); h != "192.168.1.116" {
 		t.Errorf("transfer at home: %s", h)
 	}
 
@@ -46,7 +46,7 @@ func TestFriendsOutsideFollowThePanel(t *testing.T) {
 	if m := ask(t, d, "198.51.100.7", "example.com", dns.TypeA); m.Rcode != dns.RcodeRefused {
 		t.Errorf("open resolver: %v", m)
 	}
-	if m := ask(t, d, "10.0.1.20", "geo.hivebedrock.network", dns.TypeA); m.Answer[0].(*dns.A).A.String() != "10.0.1.116" {
+	if m := ask(t, d, "192.168.1.20", "geo.hivebedrock.network", dns.TypeA); m.Answer[0].(*dns.A).A.String() != "192.168.1.116" {
 		t.Errorf("home console: %v", m)
 	}
 }

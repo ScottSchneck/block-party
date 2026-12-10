@@ -163,7 +163,7 @@ any Linux machine with a macvlan network (adjust the IP and folders):
 ```bash
 docker run -d --name blockparty --restart unless-stopped --stop-timeout 60 \
   --network br0 --ip 192.168.1.60 \
-  -e TZ=America/Denver -e LIST_NAME="Smith Family Servers" \
+  -e TZ=America/New_York -e LIST_NAME="Smith Family Servers" \
   -v /mnt/user/appdata/blockparty/config:/config \
   -v /mnt/user/appdata/blockparty/data:/data \
   ghcr.io/scottschneck/block-party:latest
@@ -716,7 +716,7 @@ and the settings files (`server.properties`, allowlist, permissions).
   is. That world as it is now is backed up first ("Before a restore"), and
   the server only stops for it if it's the world being played. A Java
   world comes back with its Nether and End.
-- Set `TZ` (for example `-e TZ=America/Denver`) so "04:00" is your 4 am; the
+- Set `TZ` (for example `-e TZ=America/New_York`) so "04:00" is your 4 am; the
   container is on UTC otherwise.
 
 ### Off-site backups
@@ -784,7 +784,7 @@ apply without a restart.
 | `PLAYER_SERVERS` | `true` | Players can connect to any server by address from the console menu and save it to their own list |
 | `REQUIRE_SIGN_IN` | `false` | Turn away consoles whose Xbox sign-in can't be verified. Off by default because the game server checks sign-in itself |
 | `SERVERS_FILE` | `/config/servers.json` | Extra servers for the console menu that the panel doesn't run (optional) |
-| `TZ` | `UTC` | Time zone for scheduled backups and overnight updates, e.g. `America/Denver`. Unraid sets it for you |
+| `TZ` | `UTC` | Time zone for scheduled backups and overnight updates, e.g. `America/New_York`. Unraid sets it for you |
 | `IMPORT_DIR` | `/import` | Where other panels' server folders are mounted (read-only) for **Import** |
 | `DATA_DIR` | `/data` | Game servers (`/data/servers`), backups (`/data/backups`), keys and certificates |
 | `MENU_TITLE` | `Pick a server` | Title of the console menu |

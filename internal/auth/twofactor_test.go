@@ -39,10 +39,10 @@ func TestTwoFactor(t *testing.T) {
 		t.Error("started without the password")
 	}
 	secret, link, err := s.StartTwoFactor(ctx, "ip", token, "long enough pw", "Block Party")
-	if err != nil || len(secret) != 32 || !strings.HasPrefix(link, "otpauth://totp/Block%20Party:Scott?") || !strings.Contains(link, "secret="+secret) {
+	if err != nil || len(secret) != 32 || !strings.HasPrefix(link, "otpauth://totp/Block%20Party:Alex?") || !strings.Contains(link, "secret="+secret) {
 		t.Fatalf("start: %q %q %v", secret, link, err)
 	}
-	if on, _ := s.TwoFactorStatus("Scott"); on {
+	if on, _ := s.TwoFactorStatus("Alex"); on {
 		t.Error("on before it was confirmed")
 	}
 	if _, err := s.ConfirmTwoFactor("ip", token, "000000"); !errors.Is(err, ErrBadTwoCode) {
@@ -52,7 +52,7 @@ func TestTwoFactor(t *testing.T) {
 	if err != nil || len(codes) != 10 || len(codes[0]) != 11 {
 		t.Fatalf("confirm: %v %v", codes, err)
 	}
-	if on, left := s.TwoFactorStatus("Scott"); !on || left != 10 {
+	if on, left := s.TwoFactorStatus("Alex"); !on || left != 10 {
 		t.Errorf("status: %v %d", on, left)
 	}
 	// It can't be moved to another phone without turning it off first.
@@ -65,7 +65,7 @@ func TestTwoFactor(t *testing.T) {
 	}
 
 	// The password alone isn't enough now.
-	_, err = s.Login(ctx, "ip", "Scott", "long enough pw")
+	_, err = s.Login(ctx, "ip", "Alex", "long enough pw")
 	var need *NeedCodeError
 	if !errors.As(err, &need) || need.Challenge == "" {
 		t.Fatalf("login: %v", err)
@@ -74,26 +74,26 @@ func TestTwoFactor(t *testing.T) {
 	if _, err := s.LoginCode(ctx, "ip", need.Challenge, codeAt(t, secret, now)); !errors.Is(err, ErrUsedCode) {
 		t.Errorf("same code twice: %v", err)
 	}
-	if n := len(s.twoFails["scott"]); n != 0 {
+	if n := len(s.twoFails["alex"]); n != 0 {
 		t.Errorf("a used code counted as a wrong guess (%d)", n)
 	}
 	now = now.Add(30 * time.Second)
 	tok, err := s.LoginCode(ctx, "ip", need.Challenge, codeAt(t, secret, now))
-	if err != nil || s.Check(tok) != "Scott" {
+	if err != nil || s.Check(tok) != "Alex" {
 		t.Fatalf("code: %v", err)
 	}
 	// A challenge works once, and not for long.
 	if _, err := s.LoginCode(ctx, "ip", need.Challenge, codeAt(t, secret, now.Add(30*time.Second))); err == nil {
 		t.Error("challenge used twice")
 	}
-	_, err = s.Login(ctx, "ip", "Scott", "long enough pw")
+	_, err = s.Login(ctx, "ip", "Alex", "long enough pw")
 	errors.As(err, &need)
 	now = now.Add(6 * time.Minute)
 	if _, err := s.LoginCode(ctx, "ip", need.Challenge, codeAt(t, secret, now)); err == nil {
 		t.Error("an old challenge worked")
 	}
 	// A clock a step off is fine.
-	_, err = s.Login(ctx, "ip", "Scott", "long enough pw")
+	_, err = s.Login(ctx, "ip", "Alex", "long enough pw")
 	errors.As(err, &need)
 	if _, err := s.LoginCode(ctx, "ip", need.Challenge, codeAt(t, secret, now.Add(-30*time.Second))); err != nil {
 		t.Errorf("a step behind: %v", err)
@@ -101,15 +101,15 @@ func TestTwoFactor(t *testing.T) {
 
 	// A recovery code works once.
 	now = now.Add(time.Minute)
-	_, err = s.Login(ctx, "ip", "Scott", "long enough pw")
+	_, err = s.Login(ctx, "ip", "Alex", "long enough pw")
 	errors.As(err, &need)
 	if _, err := s.LoginCode(ctx, "ip", need.Challenge, " "+strings.ToUpper(codes[3])+" "); err != nil {
 		t.Errorf("recovery: %v", err)
 	}
-	if _, left := s.TwoFactorStatus("Scott"); left != 9 {
+	if _, left := s.TwoFactorStatus("Alex"); left != 9 {
 		t.Errorf("left %d", left)
 	}
-	_, err = s.Login(ctx, "ip", "Scott", "long enough pw")
+	_, err = s.Login(ctx, "ip", "Alex", "long enough pw")
 	errors.As(err, &need)
 	if _, err := s.LoginCode(ctx, "ip", need.Challenge, codes[3]); err == nil {
 		t.Error("recovery code used twice")
@@ -130,12 +130,12 @@ func TestTwoFactor(t *testing.T) {
 	if err := s.DisableTwoFactor(ctx, "ip2", tok2, "long enough pw"); err != nil {
 		t.Fatal(err)
 	}
-	if tok, err := s.Login(ctx, "ip3", "Scott", "long enough pw"); err != nil || tok == "" {
+	if tok, err := s.Login(ctx, "ip3", "Alex", "long enough pw"); err != nil || tok == "" {
 		t.Errorf("login after turning it off: %v", err)
 	}
 	// Loaded again from the file.
 	s2, _ := Open(dir, "")
-	if on, _ := s2.TwoFactorStatus("Scott"); on {
+	if on, _ := s2.TwoFactorStatus("Alex"); on {
 		t.Error("still on after reload")
 	}
 }
@@ -158,7 +158,7 @@ func TestTwoFactorGuessingAndReset(t *testing.T) {
 	}
 	for i := 0; i < twoFailLimit; i++ {
 		ip := "10.0.0." + string(rune('a'+i))
-		_, err := s.Login(ctx, ip, "Scott", "long enough pw")
+		_, err := s.Login(ctx, ip, "Alex", "long enough pw")
 		var need *NeedCodeError
 		if !errors.As(err, &need) {
 			t.Fatalf("try %d: %v", i, err)
@@ -168,12 +168,12 @@ func TestTwoFactorGuessingAndReset(t *testing.T) {
 		}
 	}
 	var locked *LockedError
-	if _, err := s.Login(ctx, "10.9.9.9", "Scott", "long enough pw"); !errors.As(err, &locked) {
+	if _, err := s.Login(ctx, "10.9.9.9", "Alex", "long enough pw"); !errors.As(err, &locked) {
 		t.Errorf("not locked after %d wrong codes: %v", twoFailLimit, err)
 	}
 	now = now.Add(twoFailWindow + time.Second)
 	var need *NeedCodeError
-	if _, err := s.Login(ctx, "10.9.9.9", "Scott", "long enough pw"); !errors.As(err, &need) {
+	if _, err := s.Login(ctx, "10.9.9.9", "Alex", "long enough pw"); !errors.As(err, &need) {
 		t.Errorf("still locked later: %v", err)
 	}
 
@@ -188,7 +188,7 @@ func TestTwoFactorGuessingAndReset(t *testing.T) {
 	if _, err := s.Reset(ctx, "ip", code, "a new long password"); err != nil {
 		t.Fatal(err)
 	}
-	if on, _ := s.TwoFactorStatus("Scott"); on {
+	if on, _ := s.TwoFactorStatus("Alex"); on {
 		t.Error("still on after a reset")
 	}
 }
@@ -196,30 +196,30 @@ func TestTwoFactorGuessingAndReset(t *testing.T) {
 func TestResetUserTwoFactor(t *testing.T) {
 	s, _, _ := newOwner(t)
 	ctx := context.Background()
-	if err := s.CreateUser(ctx, "Ava", "ava password 1", false); err != nil {
+	if err := s.CreateUser(ctx, "Amy", "amy password 1", false); err != nil {
 		t.Fatal(err)
 	}
-	tok, err := s.Login(ctx, "ip", "Ava", "ava password 1")
+	tok, err := s.Login(ctx, "ip", "Amy", "amy password 1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	secret, _, _ := s.StartTwoFactor(ctx, "ip", tok, "ava password 1", "Block Party")
+	secret, _, _ := s.StartTwoFactor(ctx, "ip", tok, "amy password 1", "Block Party")
 	if _, err := s.ConfirmTwoFactor("ip", tok, codeAt(t, secret, time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if u := s.Users(); len(u) != 1 || !u[0].TwoFactor {
 		t.Errorf("users: %+v", u)
 	}
-	if err := s.ResetUserTwoFactor("ava"); err != nil {
+	if err := s.ResetUserTwoFactor("amy"); err != nil {
 		t.Fatal(err)
 	}
 	if s.Check(tok) != "" {
 		t.Error("still signed in after the reset")
 	}
-	if tok, err := s.Login(ctx, "ip", "Ava", "ava password 1"); err != nil || tok == "" {
+	if tok, err := s.Login(ctx, "ip", "Amy", "amy password 1"); err != nil || tok == "" {
 		t.Errorf("login: %v", err)
 	}
-	if err := s.ResetUserTwoFactor("Scott"); err == nil {
+	if err := s.ResetUserTwoFactor("Alex"); err == nil {
 		t.Error("the owner's two-factor reset from the People page")
 	}
 }

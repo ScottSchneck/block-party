@@ -1,5 +1,5 @@
-// Package activity keeps a log of who did what in the panel ("Ava stopped
-// Ava's Server"), so a family can see what happened to a server.
+// Package activity keeps a log of who did what in the panel ("Amy stopped
+// Amy's Server"), so a family can see what happened to a server.
 //
 // Entries are appended to <data>/activity.jsonl, one JSON object per line.
 // The newest entries are also kept in memory; when the file grows past a few

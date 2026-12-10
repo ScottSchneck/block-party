@@ -51,10 +51,10 @@ func hasName(list []ListedName, name string) (ListedName, bool) {
 
 func TestPlayers(t *testing.T) {
 	m := newTestManager(t, newFakeMojang(t, "1.0.0.1"), 2*time.Second)
-	if err := m.SetOwnerGamertag("Kemikal  Halo "); err != nil {
+	if err := m.SetOwnerGamertag("Steve  Builder "); err != nil {
 		t.Fatal(err)
 	}
-	if got := m.Settings().OwnerGamertag; got != "Kemikal Halo" {
+	if got := m.Settings().OwnerGamertag; got != "Steve Builder" {
 		t.Fatalf("owner %q", got)
 	}
 	if err := m.SetOwnerGamertag(`bad"name`); err == nil {
@@ -67,28 +67,28 @@ func TestPlayers(t *testing.T) {
 	if !v.AllowlistEnabled {
 		t.Error("allowlist should read as on")
 	}
-	if _, ok := hasName(v.Allowlist, "Kemikal Halo"); !ok {
+	if _, ok := hasName(v.Allowlist, "Steve Builder"); !ok {
 		t.Errorf("owner not on the allowlist: %+v", v.Allowlist)
 	}
-	if op, ok := hasName(v.Operators, "Kemikal Halo"); !ok || !op.Pending {
+	if op, ok := hasName(v.Operators, "Steve Builder"); !ok || !op.Pending {
 		t.Errorf("owner should be a pending operator: %+v", v.Operators)
 	}
 
 	// Their first join applies it.
-	s.Command("join Kemikal Halo")
+	s.Command("join Steve Builder")
 	waitConsole(t, s, "is now an operator")
-	waitConsole(t, s, `got: op "Kemikal Halo"`)
+	waitConsole(t, s, `got: op "Steve Builder"`)
 	v = mustPlayers(t, s)
-	if op, ok := hasName(v.Operators, "Kemikal Halo"); !ok || op.Pending || op.XUID != "2535400000000000" {
+	if op, ok := hasName(v.Operators, "Steve Builder"); !ok || op.Pending || op.XUID != "2535400000000000" {
 		t.Errorf("owner should be an operator now: %+v", v.Operators)
 	}
 	if len(v.Online) != 1 {
 		t.Errorf("online: %+v", v.Online)
 	}
-	if m.people.xuidFor("kemikal halo") != "2535400000000000" {
+	if m.people.xuidFor("steve builder") != "2535400000000000" {
 		t.Error("the panel didn't remember their Xbox ID")
 	}
-	if e, _ := hasName(v.Allowlist, "Kemikal Halo"); e.XUID == "" {
+	if e, _ := hasName(v.Allowlist, "Steve Builder"); e.XUID == "" {
 		t.Error("allowlist should show a known Xbox ID (so the page doesn't say \"hasn't joined yet\")")
 	}
 
@@ -131,41 +131,41 @@ func TestPlayers(t *testing.T) {
 		t.Error("Alex still queued")
 	}
 	// Removing a real operator by gamertag.
-	if err := s.OpRemove("Kemikal Halo"); err != nil {
+	if err := s.OpRemove("Steve Builder"); err != nil {
 		t.Fatal(err)
 	}
-	waitConsole(t, s, `got: deop "Kemikal Halo"`)
-	if _, ok := hasName(mustPlayers(t, s).Operators, "Kemikal Halo"); ok {
+	waitConsole(t, s, `got: deop "Steve Builder"`)
+	if _, ok := hasName(mustPlayers(t, s).Operators, "Steve Builder"); ok {
 		t.Error("still an operator")
 	}
 	// And making someone who's online an operator applies straight away.
-	if pending, err := s.OpAdd("Kemikal Halo"); err != nil || pending {
+	if pending, err := s.OpAdd("Steve Builder"); err != nil || pending {
 		t.Fatalf("OpAdd online player: pending=%v err=%v", pending, err)
 	}
 
 	// Someone the menu sends here who isn't on the allowlist.
-	m.NoteMenuPick(s.Status().Port, "Ava", "2535400000000999", false)
+	m.NoteMenuPick(s.Status().Port, "Amy", "2535400000000999", false)
 	waitFor(t, s, "attempt recorded", func(Status) bool { return len(mustPlayers(t, s).Attempts) == 1 })
 	a := mustPlayers(t, s).Attempts[0]
-	if a.Name != "Ava" || a.XUID != "2535400000000999" || a.Verified {
+	if a.Name != "Amy" || a.XUID != "2535400000000999" || a.Verified {
 		t.Errorf("attempt %+v", a)
 	}
 	// People on the allowlist, and picks for other ports, aren't recorded.
-	m.NoteMenuPick(s.Status().Port, "Kemikal Halo", "", true)
+	m.NoteMenuPick(s.Status().Port, "Steve Builder", "", true)
 	m.NoteMenuPick(19999, "Someone", "", true)
 	time.Sleep(100 * time.Millisecond)
 	if n := len(mustPlayers(t, s).Attempts); n != 1 {
 		t.Errorf("attempts: %d", n)
 	}
 	// Allowing clears the attempt. The unchecked Xbox ID isn't used.
-	if err := s.AllowlistAdd("Ava", s.AttemptXUID("Ava")); err != nil {
+	if err := s.AllowlistAdd("Amy", s.AttemptXUID("Amy")); err != nil {
 		t.Fatal(err)
 	}
 	v = mustPlayers(t, s)
 	if len(v.Attempts) != 0 {
 		t.Error("attempt not cleared")
 	}
-	if e, _ := hasName(v.Allowlist, "Ava"); e.XUID != "" {
+	if e, _ := hasName(v.Allowlist, "Amy"); e.XUID != "" {
 		t.Errorf("unchecked Xbox ID was written: %+v", e)
 	}
 
@@ -184,18 +184,18 @@ func TestPlayers(t *testing.T) {
 	}
 
 	// Kick and messages.
-	if err := s.Kick("Kemikal Halo", "bed time"); err != nil {
+	if err := s.Kick("Steve Builder", "bed time"); err != nil {
 		t.Fatal(err)
 	}
-	waitConsole(t, s, `got: kick "Kemikal Halo" bed time`)
+	waitConsole(t, s, `got: kick "Steve Builder" bed time`)
 	if err := s.Message("", "Dinner!"); err != nil {
 		t.Fatal(err)
 	}
 	waitConsole(t, s, "got: say Dinner!")
-	if err := s.Message("Kemikal Halo", "hi\nthere"); err != nil {
+	if err := s.Message("Steve Builder", "hi\nthere"); err != nil {
 		t.Fatal(err)
 	}
-	waitConsole(t, s, `got: tell "Kemikal Halo" hi there`)
+	waitConsole(t, s, `got: tell "Steve Builder" hi there`)
 
 	// Editing while stopped works too; it's picked up at the next start.
 	s.Stop()
@@ -210,9 +210,9 @@ func TestPlayers(t *testing.T) {
 
 func TestPeopleOnlyKeepCheckedIDs(t *testing.T) {
 	p := newPeople(t.TempDir())
-	p.seen("Ava", "111", "Family", true)
-	p.seen("Ava", "999", "", false) // an unchecked console claims another ID
-	if got := p.xuidFor("ava"); got != "111" {
+	p.seen("Amy", "111", "Family", true)
+	p.seen("Amy", "999", "", false) // an unchecked console claims another ID
+	if got := p.xuidFor("amy"); got != "111" {
 		t.Errorf("checked ID replaced: %s", got)
 	}
 	p.seen("Owner", "666", "", false)

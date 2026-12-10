@@ -115,7 +115,7 @@ func (s *Server) userByName(name string) *auth.User {
 	return nil
 }
 
-// roleWords finish "Scott let Ava ..." in the activity log.
+// roleWords finish "Alex let Amy ..." in the activity log.
 var roleWords = map[string]string{
 	auth.RoleStart: " turn it on",
 	auth.RoleRun:   " run it",

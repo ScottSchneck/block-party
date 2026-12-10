@@ -58,7 +58,7 @@ Four built-in roles. Every role except Owner and Admin is granted **per server**
 | Manage users | Yes | Yes, except Owner | No | No |
 
 - **Player** is the kid-friendly role: see if a server is up, who's online, and press Start when it's stopped.
-- An **activity log** records who did what ("Ava stopped Ava's Server, 7:42 PM").
+- An **activity log** records who did what ("Amy stopped Amy's Server, 7:42 PM").
 - Sign-in is username and password, with optional two-factor codes for Owner and Admin. Passkeys can come later.
 
 ## Features by screen
@@ -170,7 +170,7 @@ If Minecraft ever breaks the redirect for good, consoles keep access through the
 
 Ports 53 and 19132 are fixed: consoles only look there. That's why the container works best with **its own IP address** on the home network.
 
-- **Unraid:** a Community Apps template on `br0` with a fixed IP (the way BedrockConnect runs on 10.0.1.116 today). Appdata in one folder; `PUID`/`PGID` default to 99/100.
+- **Unraid:** a Community Apps template on `br0` with a fixed IP (the way people usually run BedrockConnect). Appdata in one folder; `PUID`/`PGID` default to 99/100.
 - **Docker on Linux:** host networking, or macvlan for a dedicated IP. A compose file ships for each.
 - **Docker Desktop (Windows, Mac):** panel and game servers work; built-in DNS and the console list need a dedicated IP, so the setup wizard explains the trade-off.
 
@@ -212,7 +212,7 @@ The built-in DNS and server list were tested on a Nintendo Switch (Minecraft 1.2
 | --- | --- |
 | Does the built-in DNS catch the featured-server names? | Yes. The Switch looks up all of them when Minecraft opens |
 | Is Xbox sign-in verified? | Yes: gamertag and XUID arrive signed |
-| Does the menu work, and does the transfer reach the chosen server? | Yes, including transfers to NetherNet game servers such as Blockheads |
+| Does the menu work, and does the transfer reach the chosen server? | Yes, including transfers to NetherNet game servers |
 | Is there a trust prompt? | Yes, once per game server, from the game server (it uses NetherNet), not from the list. Guides must tell players to accept it, or the join times out |
 | With RakNet only, does the Switch use it? | Yes, every time |
 | With NetherNet offered, does it work? | No. The Switch rejects our certificate over HTTPS, since a valid one for another company's domain is impossible. It pings over plain HTTP to fill in the server tile, but always joins over RakNet. Offering NetherNet on one name (Galaxite) broke nothing; the Switch fell back to RakNet cleanly. A NetherNet-only redirect likely can't work for anyone |

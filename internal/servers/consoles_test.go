@@ -71,11 +71,11 @@ func TestJavaConsoles(t *testing.T) {
 	if j := m.Joinable(); len(j) != 1 || j[0].Port != st.Port || j[0].NetherNetPort != st.Port+1 {
 		t.Errorf("joinable: %+v", j)
 	}
-	m.SetHostAddresses(func() HostAddresses { return HostAddresses{Home: "10.0.1.117", Internet: "203.0.113.7"} })
+	m.SetHostAddresses(func() HostAddresses { return HostAddresses{Home: "192.168.1.117", Internet: "203.0.113.7"} })
 	s.mu.Lock()
 	_, args, err := s.javaCommand()
 	s.mu.Unlock()
-	if err != nil || !slices.Contains(args, fmt.Sprintf("-DgeyserAdvertiseAddresses=10.0.1.117:%d,203.0.113.7:%d", st.Port+1, st.Port+1)) {
+	if err != nil || !slices.Contains(args, fmt.Sprintf("-DgeyserAdvertiseAddresses=192.168.1.117:%d,203.0.113.7:%d", st.Port+1, st.Port+1)) {
 		t.Errorf("advertised addresses: %v %v", args, err)
 	}
 	m.SetHostAddresses(nil)

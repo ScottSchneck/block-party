@@ -14,9 +14,9 @@ func newSettingsServer(t *testing.T) (*Manager, *Server) {
 	t.Helper()
 	dir := t.TempDir()
 	m := New(Options{DataDir: dir})
-	sdir := filepath.Join(dir, "servers", "blockheads")
+	sdir := filepath.Join(dir, "servers", "family")
 	os.MkdirAll(sdir, 0o755)
-	os.WriteFile(filepath.Join(sdir, metaFile), []byte(`{"id":"blockheads","name":"Blockheads","type":"bedrock","port":19134,"portV6":19135}`), 0o644)
+	os.WriteFile(filepath.Join(sdir, metaFile), []byte(`{"id":"family","name":"Family","type":"bedrock","port":19134,"portV6":19135}`), 0o644)
 	os.WriteFile(filepath.Join(sdir, "bedrock_server"), []byte("x"), 0o755)
 	real, err := os.ReadFile("testdata/bedrock-1.26.52.properties")
 	if err != nil {
@@ -26,7 +26,7 @@ func newSettingsServer(t *testing.T) (*Manager, *Server) {
 	if err := m.Load(); err != nil {
 		t.Fatal(err)
 	}
-	s, _ := m.Get("blockheads")
+	s, _ := m.Get("family")
 	return m, s
 }
 
@@ -51,8 +51,8 @@ func TestSettingsReadRealFile(t *testing.T) {
 	}
 	for key, want := range map[string]string{
 		"gamemode": "survival", "difficulty": "easy", "view-distance": "12", "tick-distance": "6",
-		"level-name": "Blockheads World", "level-seed": "3521935383318044165", "transport": "nethernet",
-		"allow-list": "true", "chat-restriction": "None", "disable-custom-skins": "true", "server-name": "Blockheads Minecraft Server",
+		"level-name": "Family World", "level-seed": "1234567890123456789", "transport": "nethernet",
+		"allow-list": "true", "chat-restriction": "None", "disable-custom-skins": "true", "server-name": "Family Minecraft Server",
 	} {
 		if f := fieldValue(t, v, key); f.Value != want || !f.InFile {
 			t.Errorf("%s = %q (inFile %v), want %q", key, f.Value, f.InFile, want)
@@ -175,15 +175,15 @@ func TestRawPropertiesKeepPanelSettings(t *testing.T) {
 
 func TestRename(t *testing.T) {
 	m, s := newSettingsServer(t)
-	if err := s.Rename("  Blockheads World  "); err != nil {
+	if err := s.Rename("  Family World  "); err != nil {
 		t.Fatal(err)
 	}
-	if s.Status().Name != "Blockheads World" {
+	if s.Status().Name != "Family World" {
 		t.Errorf("name %q", s.Status().Name)
 	}
 	m2 := New(Options{DataDir: m.opts.DataDir})
 	m2.Load()
-	if s2, _ := m2.Get("blockheads"); s2.Status().Name != "Blockheads World" {
+	if s2, _ := m2.Get("family"); s2.Status().Name != "Family World" {
 		t.Error("rename not saved")
 	}
 	m.servers["other"] = newServer(m, Meta{ID: "other", Name: "Other"})
@@ -198,11 +198,11 @@ func TestRename(t *testing.T) {
 func TestSettingsReviewFixes(t *testing.T) {
 	_, s := newSettingsServer(t)
 	// Trailing spaces are trimmed; numbers are normalised.
-	if _, err := s.SaveSettings(map[string]string{"level-name": "Blockheads World ", "max-players": "+05"}); err != nil {
+	if _, err := s.SaveSettings(map[string]string{"level-name": "Family World ", "max-players": "+05"}); err != nil {
 		t.Fatal(err)
 	}
 	text, _ := s.RawProperties()
-	if !strings.Contains(text, "\nlevel-name=Blockheads World\n") || !strings.Contains(text, "\nmax-players=5\n") {
+	if !strings.Contains(text, "\nlevel-name=Family World\n") || !strings.Contains(text, "\nmax-players=5\n") {
 		t.Errorf("not normalised:\n%s", text)
 	}
 	for _, bad := range []string{"..", ".", ".hidden", "World.", "a\fb", "a\u0085b"} {

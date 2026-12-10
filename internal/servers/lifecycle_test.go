@@ -12,10 +12,10 @@ import (
 func TestDeleteAndBringBack(t *testing.T) {
 	mojang := newFakeMojang(t, "1.0.0.1")
 	m := newTestManager(t, mojang, time.Second)
-	s := createRunning(t, m, "Ava's Server")
+	s := createRunning(t, m, "Amy's Server")
 	id, port := s.ID(), s.Status().Port
 	os.MkdirAll(filepath.Join(s.dir(), "worlds", "Bedrock level", "db"), 0o755)
-	os.WriteFile(filepath.Join(s.dir(), "worlds", "Bedrock level", "level.dat"), []byte("ava's world"), 0o644)
+	os.WriteFile(filepath.Join(s.dir(), "worlds", "Bedrock level", "level.dat"), []byte("amy's world"), 0o644)
 	s.SetOutside(true)
 
 	if err := m.DeleteServer(id); err != nil {
@@ -40,11 +40,11 @@ func TestDeleteAndBringBack(t *testing.T) {
 		t.Error("folder came back")
 	}
 	del := m.DeletedServers()
-	if len(del) != 1 || del[0].ID != id || del[0].Name != "Ava's Server" || !del[0].CanBring || del[0].Backups < 1 {
+	if len(del) != 1 || del[0].ID != id || del[0].Name != "Amy's Server" || !del[0].CanBring || del[0].Backups < 1 {
 		t.Fatalf("deleted: %+v", del)
 	}
 	// Its name isn't given to a new server, so backups never mix.
-	if nid := m.newID("Ava's Server"); nid == id {
+	if nid := m.newID("Amy's Server"); nid == id {
 		t.Error("name reused")
 	}
 	// A restart of the panel still knows about it.
@@ -63,7 +63,7 @@ func TestDeleteAndBringBack(t *testing.T) {
 	}
 	back, _ := m.Get(id)
 	waitFor(t, back, "installed", state(StateStopped))
-	if readFile(t, filepath.Join(back.dir(), "worlds", "Bedrock level", "level.dat")) != "ava's world" {
+	if readFile(t, filepath.Join(back.dir(), "worlds", "Bedrock level", "level.dat")) != "amy's world" {
 		t.Error("world not back")
 	}
 	if back.Outside() || back.Status().AutoStart {

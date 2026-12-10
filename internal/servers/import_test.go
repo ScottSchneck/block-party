@@ -19,13 +19,13 @@ func fakeCrafty(t *testing.T) string {
 		os.WriteFile(filepath.Join(dir, "bedrock_server"), []byte(strings.ReplaceAll(fakeServer, "VERSION", "1.26.52.3")), 0o644) // execute bit lost, as with Crafty
 		props := "server-name=" + name + "\nserver-port=" + port + "\nserver-portv6=" + port + "\nlevel-name=" + world + "\nallow-list=true\nenable-lan-visibility=true\n"
 		os.WriteFile(filepath.Join(dir, "server.properties"), []byte(props), 0o644)
-		os.WriteFile(filepath.Join(dir, "allowlist.json"), []byte(`[{"ignoresPlayerLimit":false,"name":"Kemikal Halo","xuid":"2533274815313881"}]`), 0o644)
-		os.WriteFile(filepath.Join(dir, "permissions.json"), []byte(`[{"permission":"operator","xuid":"2533274815313881"}]`), 0o644)
+		os.WriteFile(filepath.Join(dir, "allowlist.json"), []byte(`[{"ignoresPlayerLimit":false,"name":"Steve Builder","xuid":"2535400000000123"}]`), 0o644)
+		os.WriteFile(filepath.Join(dir, "permissions.json"), []byte(`[{"permission":"operator","xuid":"2535400000000123"}]`), 0o644)
 		os.WriteFile(filepath.Join(dir, "worlds", world, "level.dat"), []byte(strings.Repeat("w", 5000)), 0o644)
 		os.WriteFile(filepath.Join(dir, "worlds", world, "db", "000001.ldb"), []byte("chunks"), 0o644)
 	}
-	make1("00befa15-a41f-4a6f-a748-4c1aaaa2f1dd", "Blockheads Minecraft Server", "19144", "Blockheads World")
-	make1("8835f391-da7c-4090-bd1b-23a5e98dc98f", "Ava's Server", "19140", "Ava World")
+	make1("00000000-1111-4111-8111-111111111111", "Family Minecraft Server", "19144", "Family World")
+	make1("22222222-2222-4222-8222-222222222222", "Amy's Server", "19140", "Amy World")
 	os.MkdirAll(filepath.Join(root, "not-a-server"), 0o755) // ignored
 	return root
 }
@@ -50,13 +50,13 @@ func TestScanImports(t *testing.T) {
 		t.Fatalf("found %d: %+v", len(list), list)
 	}
 	a, b := list[0], list[1] // sorted by name
-	if a.Name != "Ava's Server" || a.Port != 19140 || a.World != "Ava World" || !a.PortAvailable || a.Imported {
+	if a.Name != "Amy's Server" || a.Port != 19140 || a.World != "Amy World" || !a.PortAvailable || a.Imported {
 		t.Errorf("first: %+v", a)
 	}
-	if b.Name != "Blockheads Minecraft Server" || b.Port != 19144 || b.Worlds < 5000 {
+	if b.Name != "Family Minecraft Server" || b.Port != 19144 || b.Worlds < 5000 {
 		t.Errorf("second: %+v", b)
 	}
-	if !strings.HasPrefix(b.Path, "00befa15") {
+	if !strings.HasPrefix(b.Path, "00000000") {
 		t.Errorf("path should be relative: %s", b.Path)
 	}
 
@@ -85,14 +85,14 @@ func TestImportKeepsPortAndLeavesOriginal(t *testing.T) {
 		t.Errorf("after import: %+v", st)
 	}
 	// World, allowlist and operators came across; the panel's port settings are applied.
-	if readFile(t, filepath.Join(s.dir(), "worlds", "Blockheads World", "db", "000001.ldb")) != "chunks" {
+	if readFile(t, filepath.Join(s.dir(), "worlds", "Family World", "db", "000001.ldb")) != "chunks" {
 		t.Error("world not copied")
 	}
-	if !strings.Contains(readFile(t, filepath.Join(s.dir(), "allowlist.json")), "Kemikal Halo") {
+	if !strings.Contains(readFile(t, filepath.Join(s.dir(), "allowlist.json")), "Steve Builder") {
 		t.Error("allowlist not copied")
 	}
 	props := readFile(t, filepath.Join(s.dir(), "server.properties"))
-	for _, want := range []string{"server-port=19144", "server-portv6=19145", "enable-lan-visibility=false", "level-name=Blockheads World"} {
+	for _, want := range []string{"server-port=19144", "server-portv6=19145", "enable-lan-visibility=false", "level-name=Family World"} {
 		if !strings.Contains(props, want) {
 			t.Errorf("server.properties missing %q", want)
 		}
@@ -135,7 +135,7 @@ func TestImportRefusals(t *testing.T) {
 	root := fakeCrafty(t)
 	m := newImportManager(t, root)
 	list, _ := m.ScanImports()
-	ava := list[0]
+	amy := list[0]
 	cases := []struct {
 		path, name string
 		port       int
@@ -143,10 +143,10 @@ func TestImportRefusals(t *testing.T) {
 		{"../escape", "X", 0},
 		{"/etc", "X", 0},
 		{"not-a-server", "X", 0},
-		{ava.Path, "", 0},
-		{ava.Path, "X", 19132}, // the server list's port
-		{ava.Path, "X", 19199}, // needs 19200 for IPv6
-		{ava.Path, "X", 30000},
+		{amy.Path, "", 0},
+		{amy.Path, "X", 19132}, // the server list's port
+		{amy.Path, "X", 19199}, // needs 19200 for IPv6
+		{amy.Path, "X", 30000},
 	}
 	for _, c := range cases {
 		if _, err := m.Import(c.path, c.name, c.port, false); err == nil {
@@ -154,17 +154,17 @@ func TestImportRefusals(t *testing.T) {
 		}
 	}
 	// A port already taken by another server (or its IPv6 port).
-	if _, err := m.Import(ava.Path, "Ava's Server", 19140, false); err != nil {
+	if _, err := m.Import(amy.Path, "Amy's Server", 19140, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Import(list[1].Path, "Blockheads", 19141, false); err == nil {
+	if _, err := m.Import(list[1].Path, "Family", 19141, false); err == nil {
 		t.Error("a port overlapping another server's should be refused")
 	}
-	if _, err := m.Import(list[1].Path, "ava's server", 19144, false); err == nil {
+	if _, err := m.Import(list[1].Path, "amy's server", 19144, false); err == nil {
 		t.Error("a duplicate name should be refused")
 	}
 	// Port 0 picks a free one.
-	st, err := m.Import(list[1].Path, "Blockheads", 0, false)
+	st, err := m.Import(list[1].Path, "Family", 0, false)
 	if err != nil || st.Port == 19140 || st.Port == 19141 {
 		t.Errorf("auto port: %+v %v", st, err)
 	}
@@ -223,16 +223,16 @@ func TestImportPathSpellingsAndOddPorts(t *testing.T) {
 	root := fakeCrafty(t)
 	m := newImportManager(t, root)
 	list, _ := m.ScanImports()
-	ava := list[0]
-	if _, err := m.Import(ava.Path, "Ava", 19141, false); err == nil {
+	amy := list[0]
+	if _, err := m.Import(amy.Path, "Amy", 19141, false); err == nil {
 		t.Error("an odd port should be refused")
 	}
-	st, err := m.Import(ava.Path+"/", "Ava", 0, false)
+	st, err := m.Import(amy.Path+"/", "Amy", 0, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{ava.Path, "./" + ava.Path, ava.Path + "/../" + ava.Path} {
-		if _, err := m.Import(p, "Ava again "+p[:1], 0, false); err == nil {
+	for _, p := range []string{amy.Path, "./" + amy.Path, amy.Path + "/../" + amy.Path} {
+		if _, err := m.Import(p, "Amy again "+p[:1], 0, false); err == nil {
 			t.Errorf("%q: the same folder imported twice", p)
 		}
 	}
@@ -247,13 +247,13 @@ func TestLinkedWorldIsRefused(t *testing.T) {
 	root := fakeCrafty(t)
 	elsewhere := t.TempDir()
 	os.MkdirAll(filepath.Join(elsewhere, "Linked World", "db"), 0o755)
-	dir := filepath.Join(root, "8835f391-da7c-4090-bd1b-23a5e98dc98f")
-	os.RemoveAll(filepath.Join(dir, "worlds", "Ava World"))
-	if err := os.Symlink(filepath.Join(elsewhere, "Linked World"), filepath.Join(dir, "worlds", "Ava World")); err != nil {
+	dir := filepath.Join(root, "22222222-2222-4222-8222-222222222222")
+	os.RemoveAll(filepath.Join(dir, "worlds", "Amy World"))
+	if err := os.Symlink(filepath.Join(elsewhere, "Linked World"), filepath.Join(dir, "worlds", "Amy World")); err != nil {
 		t.Skip("no symlinks here")
 	}
 	m := newImportManager(t, root)
-	st, err := m.Import("8835f391-da7c-4090-bd1b-23a5e98dc98f", "Ava", 0, false)
+	st, err := m.Import("22222222-2222-4222-8222-222222222222", "Amy", 0, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +279,7 @@ func TestNoChangesWhileImporting(t *testing.T) {
 	release := make(chan struct{})
 	copyFileHook = func(string) error { <-release; return nil }
 	defer func() { copyFileHook = nil }()
-	st, err := m.Import(list[0].Path, "Ava", 0, false)
+	st, err := m.Import(list[0].Path, "Amy", 0, false)
 	if err != nil {
 		close(release)
 		t.Fatal(err)
@@ -302,7 +302,7 @@ func TestNoChangesWhileImporting(t *testing.T) {
 	}
 	close(release)
 	st = waitFor(t, s, "imported", state(StateStopped))
-	if st.Name != "Ava" || st.AutoStart {
+	if st.Name != "Amy" || st.AutoStart {
 		t.Errorf("after: %+v", st)
 	}
 }

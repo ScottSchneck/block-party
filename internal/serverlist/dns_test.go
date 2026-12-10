@@ -38,7 +38,7 @@ func ask(t *testing.T, d *dnsServer, from string, name string, qtype uint16) *dn
 
 func testConfig(answerWorld bool) *Config {
 	return &Config{
-		ListIP:         netip.MustParseAddr("10.0.1.116"),
+		ListIP:         netip.MustParseAddr("192.168.1.116"),
 		PublicIP:       netip.MustParseAddr("203.0.113.7"),
 		DNSUpstream:    "127.0.0.1:1", // nothing listens here; forwarded lookups fail fast
 		DNSAnswerWorld: answerWorld,
@@ -48,9 +48,9 @@ func testConfig(answerWorld bool) *Config {
 
 func TestHomeConsoleGetsListIP(t *testing.T) {
 	d := newDNSServer(testConfig(false))
-	m := ask(t, d, "10.0.1.20", "geo.hivebedrock.network", dns.TypeA)
-	if len(m.Answer) != 1 || m.Answer[0].(*dns.A).A.String() != "10.0.1.116" {
-		t.Fatalf("want 10.0.1.116, got %v", m.Answer)
+	m := ask(t, d, "192.168.1.20", "geo.hivebedrock.network", dns.TypeA)
+	if len(m.Answer) != 1 || m.Answer[0].(*dns.A).A.String() != "192.168.1.116" {
+		t.Fatalf("want 192.168.1.116, got %v", m.Answer)
 	}
 	// Case must not matter.
 	m = ask(t, d, "192.168.1.5", "GEO.HiveBedrock.Network", dns.TypeA)
@@ -61,7 +61,7 @@ func TestHomeConsoleGetsListIP(t *testing.T) {
 
 func TestIPv6LookupGetsEmptyAnswer(t *testing.T) {
 	d := newDNSServer(testConfig(false))
-	m := ask(t, d, "10.0.1.20", "mco.lbsg.net", dns.TypeAAAA)
+	m := ask(t, d, "192.168.1.20", "mco.lbsg.net", dns.TypeAAAA)
 	if m.Rcode != dns.RcodeSuccess || len(m.Answer) != 0 {
 		t.Fatalf("want empty success for AAAA, got rcode %d answers %v", m.Rcode, m.Answer)
 	}
@@ -93,7 +93,7 @@ func TestNeverAnOpenResolver(t *testing.T) {
 
 func TestHomeLookupsAreForwarded(t *testing.T) {
 	d := newDNSServer(testConfig(false))
-	m := ask(t, d, "10.0.1.20", "example.com", dns.TypeA)
+	m := ask(t, d, "192.168.1.20", "example.com", dns.TypeA)
 	// The upstream in the test config is unreachable, so a forwarded lookup
 	// comes back as SERVFAIL rather than REFUSED.
 	if m.Rcode != dns.RcodeServerFailure {
@@ -113,7 +113,7 @@ func TestRateLimitForInternetClients(t *testing.T) {
 		t.Fatal("expected a flood from one internet address to be limited")
 	}
 	for i := 0; i < 300; i++ {
-		if ask(t, d, "10.0.1.20", "play.inpvp.net", dns.TypeA).Rcode != dns.RcodeSuccess {
+		if ask(t, d, "192.168.1.20", "play.inpvp.net", dns.TypeA).Rcode != dns.RcodeSuccess {
 			t.Fatal("home devices must never be rate limited")
 		}
 	}
