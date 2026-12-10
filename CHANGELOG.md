@@ -10,6 +10,12 @@
   (nothing to forward on the router), renews it before it runs out, and
   sends consoles at home to your worlds through it. No terminal or
   container variables needed.
+- **Friends outside, too.** Add a second DuckDNS name on the same page:
+  the panel keeps it pointed at your internet address, the certificate
+  covers it, and friends' consoles (the Friends tab) are sent to your
+  worlds through it. Each server open to them needs one more port
+  forwarded, TCP on the server's port + 1; the Friends outside page lists
+  it, and UPnP opens it.
 - The dashboard says when consoles on 26.70 can't join worlds yet, with a
   link to set it up.
 - `CONSOLE_HOSTNAME` from 1.8.4 still works for a name and certificate you

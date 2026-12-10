@@ -276,3 +276,21 @@ func TestManagerOpensWhatsOpen(t *testing.T) {
 		t.Errorf("after stopping: %v", f.forwards)
 	}
 }
+
+// A Bedrock server with the panel's HTTPS signaling in front needs that TCP
+// port forwarded too.
+func TestBedrockSignalingForward(t *testing.T) {
+	s := Server{Name: "Flatland", Port: 19136, Bedrock: true, UDPPorts: [2]int{49352, 49353}, SignalingPort: 19137}
+	var got []string
+	for _, p := range s.Forwards() {
+		got = append(got, fmt.Sprintf("%s %d", p.Proto, p.Port))
+	}
+	want := "UDP 19136,TCP 19136,TCP 19137,UDP 49352,UDP 49353"
+	if strings.Join(got, ",") != want {
+		t.Fatalf("forwards = %v, want %s", got, want)
+	}
+	s.SignalingPort = 0
+	if len(s.Forwards()) != 4 {
+		t.Fatalf("without signaling: %v", s.Forwards())
+	}
+}

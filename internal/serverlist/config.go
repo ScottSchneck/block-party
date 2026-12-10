@@ -418,6 +418,9 @@ type PanelServer struct {
 	// only join a server they're handed over to that way.
 	HTTPSHost string
 	HTTPSPort int
+	// OutsideHTTPSHost is the same for friends outside: a name that leads
+	// to this home's internet address, on HTTPSPort.
+	OutsideHTTPSHost string
 }
 
 func loadServers(path string) ([]Server, error) {

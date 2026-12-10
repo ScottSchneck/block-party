@@ -736,6 +736,10 @@
         <label>DuckDNS name
           <input id="joins-name" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ourblockparty (.duckdns.org)">
         </label>
+        <label>Second DuckDNS name, for friends outside the house <span class="muted">(optional)</span>
+          <input id="joins-outside-name" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ourblockparty-friends (.duckdns.org)">
+        </label>
+        <p class="muted small">Only if friends who don't live here join from Xbox, PlayStation or Switch (the Friends tab, under <a href="#/outside">Friends outside</a>). Add a second name on the same DuckDNS account; the panel points it at this home's internet address and keeps it there. Each server open to them then needs one more port forwarded: TCP on the server's port + 1. The list on the Friends outside page includes it, and UPnP opens it for you.</p>
         <label>DuckDNS token
           <input id="joins-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token">
         </label>

@@ -117,7 +117,7 @@ func New(opts Options, mgr *servers.Manager) (*Server, error) {
 	s.out = opts.Outside
 	if s.out == nil {
 		local, _ := netip.ParseAddr(opts.HostIP)
-		s.out = outside.New(outside.Options{DataDir: opts.DataDir, LocalIP: local, ListPort: 19132, Servers: OutsideServers(mgr)})
+		s.out = outside.New(outside.Options{DataDir: opts.DataDir, LocalIP: local, ListPort: 19132, Servers: OutsideServers(mgr, nil)})
 	}
 	s.xbox = opts.Xbox
 	if s.xbox == nil {

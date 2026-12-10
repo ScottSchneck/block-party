@@ -161,7 +161,7 @@ func main() {
 	}
 	syncFronts := func() {
 		targets := map[int]int{}
-		if joins.Host() != "" {
+		if joins.Host() != "" || joins.OutsideHost() != "" {
 			for _, j := range mgr.Joinable() {
 				if j.Bedrock && j.Running {
 					targets[servers.SignalingFrontPort(j.Port)] = j.Port
@@ -182,8 +182,8 @@ func main() {
 		var out []serverlist.PanelServer
 		for _, j := range mgr.Joinable() {
 			p := serverlist.PanelServer{Name: j.Name, Port: j.Port, Running: j.Running, NetherNetPort: j.NetherNetPort}
-			if host, fp := joins.Host(), servers.SignalingFrontPort(j.Port); host != "" && j.Bedrock && front.Ready(fp) {
-				p.HTTPSHost, p.HTTPSPort = host, fp
+			if fp := servers.SignalingFrontPort(j.Port); j.Bedrock && front.Ready(fp) {
+				p.HTTPSHost, p.OutsideHTTPSHost, p.HTTPSPort = joins.Host(), joins.OutsideHost(), fp
 			}
 			out = append(out, p)
 		}
@@ -219,7 +219,19 @@ func main() {
 		StaticIP:   cfg.PublicIP,
 		LookupURLs: lookups,
 		GatewayURL: os.Getenv("UPNP_GATEWAY"),
-		Servers:    web.OutsideServers(mgr),
+		Servers: web.OutsideServers(mgr, func(port int) int {
+			if joins.OutsideName() == "" {
+				return 0
+			}
+			return servers.SignalingFrontPort(port)
+		}),
+	})
+	// The name for friends outside follows this home's internet address.
+	joins.SetPublicIP(func() string {
+		if ip := out.Info().IP; ip.IsValid() {
+			return ip.String()
+		}
+		return ""
 	})
 	// Game servers tell consoles where to connect over NetherNet: here at
 	// home, and at the home's internet address while friends outside can
@@ -281,7 +293,7 @@ func main() {
 	}
 
 	cfg.OnPick = func(gamertag, xuid string, verified bool, address string, port uint16) {
-		if address == cfg.ListIP.String() || (address != "" && address == joins.Host()) ||
+		if address == cfg.ListIP.String() || (address != "" && (address == joins.Host() || address == joins.OutsideHost())) ||
 			(cfg.PublicIP.IsValid() && address == cfg.PublicIP.String()) ||
 			(out.Info().Host != "" && address == out.Info().Host) ||
 			(out.Info().IP.IsValid() && address == out.Info().IP.String()) {

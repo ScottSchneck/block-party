@@ -3703,6 +3703,15 @@ function renderJoins(st) {
     else if (st.expires) items.push(checkItem(true, `Certificate from Let's Encrypt, good until ${joinsDate(st.expires)}. The panel renews it about a month before.`));
     else if (!st.error) items.push(checkItem(false, "Getting the certificate…"));
     items.push(checkItem(st.ready, st.ready ? "Consoles at home join worlds through this name." : "Consoles can't join worlds until the certificate is in place."));
+    if (st.outsideName) {
+      const pointsOut = st.publicIP ? (st.outsidePointsAt || []).includes(st.publicIP) : (st.outsidePointsAt || []).length > 0;
+      items.push(checkItem(pointsOut, pointsOut
+        ? `Friends outside: ${st.outsideName} leads to this home's internet address${st.publicIP ? ` (${st.publicIP})` : ""}.`
+        : `Friends outside: ${st.outsideName} ` + ((st.outsidePointsAt || []).length ? `leads to ${st.outsidePointsAt.join(", ")}` : "doesn't look up from here yet") + (st.publicIP ? `, not ${st.publicIP} yet` : "") + ". DuckDNS can take a few minutes."));
+      items.push(checkItem(st.outsideReady, st.outsideReady
+        ? "Friends' consoles join the servers open to them through this name. Check the TCP forwards on the Friends outside page."
+        : "Friends' consoles can't join worlds until the certificate covers this name."));
+    }
     if (st.error) items.push(checkItem(false, `Last try${st.errorAt ? ` (${ago(st.errorAt)})` : ""}: ${st.error}. The panel tries again in an hour, or press Try again.`));
     const renew = el("button", { type: "button", onclick: (ev) => joinsAction("/api/console-joins/renew", ev.currentTarget) }, st.error ? "Try again" : "Check now");
     const off = el("button", { type: "button", onclick: (ev) => {
@@ -3719,6 +3728,7 @@ function renderJoins(st) {
   if (!joinsFilled) {
     $("joins-name").value = st.mode === "duckdns" || st.name ? (st.name || "").replace(/\.duckdns\.org$/, "") : "";
     $("joins-email").value = st.email || "";
+    $("joins-outside-name").value = (st.outsideName || "").replace(/\.duckdns\.org$/, "");
     joinsFilled = true;
   }
   $("joins-token").placeholder = st.tokenSet ? "Saved. Paste a new one to change it" : "Paste your token";
@@ -3727,7 +3737,7 @@ function renderJoins(st) {
 
 $("joins-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  joinsAction("/api/console-joins", $("joins-save"), { name: $("joins-name").value, token: $("joins-token").value, email: $("joins-email").value })
+  joinsAction("/api/console-joins", $("joins-save"), { name: $("joins-name").value, outsideName: $("joins-outside-name").value, token: $("joins-token").value, email: $("joins-email").value })
     .then(() => { if ($("joins-error").hidden) $("joins-token").value = ""; });
 });
 

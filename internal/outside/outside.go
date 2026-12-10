@@ -62,6 +62,9 @@ type Server struct {
 	// gameplay UDP on UDPPorts (first and last); RakNet is UDP on its port.
 	Bedrock  bool
 	UDPPorts [2]int
+	// SignalingPort, when set, is the panel's HTTPS signaling in front of a
+	// Bedrock server (TCP), which consoles on 26.70+ join through.
+	SignalingPort int
 }
 
 // Forwards returns the forwards the server needs.
@@ -83,6 +86,7 @@ func (s Server) Forwards() []Port {
 	case s.Bedrock:
 		add(s.Port, "UDP")
 		add(s.Port, "TCP")
+		add(s.SignalingPort, "TCP")
 		if s.UDPPorts[0] > 0 {
 			for p := s.UDPPorts[0]; p <= s.UDPPorts[1]; p++ {
 				add(p, "UDP")

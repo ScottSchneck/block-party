@@ -23,16 +23,17 @@ func (s *Server) getConsoleJoins(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) saveConsoleJoins(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Name  string `json:"name"`
-		Token string `json:"token"`
-		Email string `json:"email"`
+		Name        string `json:"name"`
+		OutsideName string `json:"outsideName"`
+		Token       string `json:"token"`
+		Email       string `json:"email"`
 	}
 	if !readBody(w, r, &req) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	st, err := s.joins.Save(ctx, req.Name, req.Token, req.Email)
+	st, err := s.joins.Save(ctx, req.Name, req.OutsideName, req.Token, req.Email)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return

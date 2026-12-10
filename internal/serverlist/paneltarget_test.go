@@ -13,8 +13,16 @@ func TestPanelTarget(t *testing.T) {
 	}
 	out := panelTarget(p, "203.0.113.5", true)
 	if out.Address != "203.0.113.5" || out.Port != 19136 || out.NetherNetPort != 0 {
+		t.Fatalf("outside without an outside name = %+v", out)
+	}
+	p.OutsideHTTPSHost = "friends.example.org"
+	if out := panelTarget(p, "203.0.113.5", true); out.Address != "friends.example.org" || out.NetherNetPort != 19137 {
 		t.Fatalf("outside = %+v", out)
 	}
+	if home := panelTarget(p, "192.0.2.10", false); home.Address != "mc.example.org" {
+		t.Fatalf("home with both names = %+v", home)
+	}
+	p.OutsideHTTPSHost = ""
 	p.HTTPSHost, p.HTTPSPort = "", 0
 	if plain := panelTarget(p, "192.0.2.10", false); plain.Address != "192.0.2.10" || plain.NetherNetPort != 0 {
 		t.Fatalf("without HTTPS = %+v", plain)

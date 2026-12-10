@@ -29,15 +29,16 @@ type issuer struct {
 
 	// publish and unpublish set and clear the check record; propagated
 	// waits until it can be seen (or gives up, and the CA is asked anyway).
-	publish    func(ctx context.Context, value string) error
-	unpublish  func(ctx context.Context) error
+	publish    func(ctx context.Context, name, value string) error
+	unpublish  func(ctx context.Context, name string) error
 	propagated func(ctx context.Context, name, value string)
 
 	step func(string) // progress, for the panel
 }
 
-// obtain returns the certificate chain (PEM) and its private key (PEM).
-func (is *issuer) obtain(ctx context.Context, name string) (chainPEM, keyPEM []byte, err error) {
+// obtain returns a certificate chain (PEM) for names, and its private key
+// (PEM).
+func (is *issuer) obtain(ctx context.Context, names []string) (chainPEM, keyPEM []byte, err error) {
 	key, err := loadOrCreateKey(is.keyPath)
 	if err != nil {
 		return nil, nil, fmt.Errorf("account key: %w", err)
@@ -54,7 +55,7 @@ func (is *issuer) obtain(ctx context.Context, name string) (chainPEM, keyPEM []b
 	}
 
 	is.step("Asking for a certificate")
-	order, err := c.AuthorizeOrder(ctx, acme.DomainIDs(name))
+	order, err := c.AuthorizeOrder(ctx, acme.DomainIDs(names...))
 	if err != nil {
 		return nil, nil, fmt.Errorf("new order: %w", err)
 	}
@@ -74,27 +75,28 @@ func (is *issuer) obtain(ctx context.Context, name string) (chainPEM, keyPEM []b
 			}
 		}
 		if chal == nil {
-			return nil, nil, errors.New("Let's Encrypt didn't offer a DNS check for this name")
+			return nil, nil, fmt.Errorf("Let's Encrypt didn't offer a DNS check for %s", z.Identifier.Value)
 		}
 		value, err := c.DNS01ChallengeRecord(chal.Token)
 		if err != nil {
 			return nil, nil, err
 		}
-		is.step("Publishing the check record on DuckDNS")
-		if err := is.publish(ctx, value); err != nil {
+		name := z.Identifier.Value
+		is.step("Publishing the check record for " + name + " on DuckDNS")
+		if err := is.publish(ctx, name, value); err != nil {
 			return nil, nil, err
 		}
 		is.step("Waiting for DuckDNS to publish it")
-		is.propagated(ctx, "_acme-challenge."+z.Identifier.Value, value)
-		is.step("Let's Encrypt is checking the record")
+		is.propagated(ctx, "_acme-challenge."+name, value)
+		is.step("Let's Encrypt is checking " + name)
 		if _, err := c.Accept(ctx, chal); err != nil {
-			_ = is.unpublish(context.WithoutCancel(ctx))
-			return nil, nil, fmt.Errorf("start the check: %w", err)
+			_ = is.unpublish(context.WithoutCancel(ctx), name)
+			return nil, nil, fmt.Errorf("start the check for %s: %w", name, err)
 		}
 		_, err = c.WaitAuthorization(ctx, z.URI)
-		_ = is.unpublish(context.WithoutCancel(ctx))
+		_ = is.unpublish(context.WithoutCancel(ctx), name)
 		if err != nil {
-			return nil, nil, fmt.Errorf("Let's Encrypt couldn't confirm the name: %w", err)
+			return nil, nil, fmt.Errorf("Let's Encrypt couldn't confirm %s: %w", name, err)
 		}
 	}
 
@@ -107,8 +109,8 @@ func (is *issuer) obtain(ctx context.Context, name string) (chainPEM, keyPEM []b
 		return nil, nil, err
 	}
 	csr, err := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{
-		Subject:  pkix.Name{CommonName: name},
-		DNSNames: []string{name},
+		Subject:  pkix.Name{CommonName: names[0]},
+		DNSNames: names,
 	}, certKey)
 	if err != nil {
 		return nil, nil, err

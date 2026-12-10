@@ -25,7 +25,10 @@ func (s *Server) outsideRoutes(mux *http.ServeMux) {
 }
 
 // OutsideServers lists the panel's servers for the outside package.
-func OutsideServers(mgr *servers.Manager) func() []outside.Server {
+//
+// signalingPort, when not nil, gives a Bedrock server's HTTPS signaling port
+// for friends outside, or 0 when there's none.
+func OutsideServers(mgr *servers.Manager, signalingPort func(port int) int) func() []outside.Server {
 	return func() []outside.Server {
 		var list []outside.Server
 		for _, st := range mgr.List() {
@@ -34,6 +37,9 @@ func OutsideServers(mgr *servers.Manager) func() []outside.Server {
 				continue
 			}
 			s := outsideServer(st)
+			if s.Bedrock && signalingPort != nil {
+				s.SignalingPort = signalingPort(st.Port)
+			}
 			if st.Outside {
 				s.Problem = srv.OutsideProblem()
 			}

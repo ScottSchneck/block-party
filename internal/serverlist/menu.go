@@ -406,12 +406,17 @@ func hostPort(s Server) string {
 }
 
 // panelTarget is where the menu sends a console for one of the panel's
-// servers. Consoles at home go by name to the panel's HTTPS signaling when
-// it's set up (26.70+ consoles need it); otherwise to host.
+// servers. Consoles go by name to the panel's HTTPS signaling when it's set
+// up (26.70+ consoles need it): the home name at home, the outside name from
+// outside. Otherwise to host.
 func panelTarget(p PanelServer, host string, outside bool) Server {
 	s := Server{Name: p.Name, Address: host, Port: uint16(p.Port), NetherNetPort: uint16(p.NetherNetPort)}
-	if !outside && p.HTTPSHost != "" && p.HTTPSPort != 0 {
-		s.Address, s.NetherNetPort = p.HTTPSHost, uint16(p.HTTPSPort)
+	name := p.HTTPSHost
+	if outside {
+		name = p.OutsideHTTPSHost
+	}
+	if name != "" && p.HTTPSPort != 0 {
+		s.Address, s.NetherNetPort = name, uint16(p.HTTPSPort)
 	}
 	return s
 }
