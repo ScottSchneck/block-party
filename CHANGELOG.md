@@ -1,14 +1,18 @@
 # Changelog
 
-## 1.8.2
+## 1.8.3
 
-- **Works with Minecraft 26.70 (Deep Freeze).** Consoles on 26.70
-  couldn't join the server list (error Door, "trouble establishing a
-  connection to multiplayer services"). The list now speaks 26.70, and
+- **Works with Minecraft 26.70 (Deep Freeze).** 1.8.2 shipped without
+  this fix by mistake (only its changelog went in), so consoles on 26.70
+  still got errors (Door or Guardian). The list now speaks 26.70, and
   understands the new way 26.70 consoles send their join request under
   LAN Games. Consoles still on an older version need to update.
 - Update your Bedrock servers to 26.70 too, or consoles on 26.70 can't
   join them.
+
+## 1.8.2
+
+- Released without its fix; use 1.8.3.
 
 ## 1.8.1
 
