@@ -6,7 +6,7 @@ require (
 	github.com/coder/websocket v1.8.14
 	github.com/coreos/go-oidc/v3 v3.17.0
 	github.com/creachadair/jrpc2 v1.3.5
-	github.com/df-mc/go-nethernet v1.0.27
+	github.com/df-mc/go-nethernet v1.0.28-0.20261209093926-4181f32a84de
 	github.com/df-mc/go-playfab/v2 v2.0.2
 	github.com/df-mc/go-xsapi/v2 v2.0.3
 	github.com/go-gl/mathgl v1.1.0
@@ -15,7 +15,7 @@ require (
 	github.com/pion/ice/v4 v4.4.8
 	github.com/pion/logging v0.2.4
 	github.com/pion/webrtc/v4 v4.2.26
-	github.com/sandertv/gophertunnel v1.63.1-0.20261028113046-25acc41eb24a
+	github.com/sandertv/gophertunnel v1.64.0
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	golang.org/x/crypto v0.57.0
 	golang.org/x/oauth2 v0.36.0
