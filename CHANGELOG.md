@@ -1,10 +1,5 @@
 # Changelog
 
-## 1.8.7
-
-- The examples in the setup guide and on the People page are now made-up
-  names, and the same goes for the tests and docs.
-
 ## 1.8.6
 
 - The setup guide has a new **Joining worlds** step: set up the free
