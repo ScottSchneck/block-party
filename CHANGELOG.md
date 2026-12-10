@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.2
+
+- **Works with Minecraft 26.70 (Deep Freeze).** Consoles on 26.70
+  couldn't join the server list (error Door, "trouble establishing a
+  connection to multiplayer services"). The list now speaks 26.70, and
+  understands the new way 26.70 consoles send their join request under
+  LAN Games. Consoles still on an older version need to update.
+- Update your Bedrock servers to 26.70 too, or consoles on 26.70 can't
+  join them.
+
 ## 1.8.1
 
 - LAN Games and the Friends tab now share one copy of the console
