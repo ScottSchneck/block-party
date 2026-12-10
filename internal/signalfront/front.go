@@ -42,13 +42,16 @@ type listener struct {
 
 // New returns a Front using the certificate and key in these PEM files.
 // The files are read again when they change, so a renewed certificate is
-// picked up without a restart. It fails if they can't be read now.
-func New(certPath, keyPath string) (*Front, error) {
-	c := &certFile{certPath: certPath, keyPath: keyPath}
-	if _, err := c.get(); err != nil {
-		return nil, err
-	}
-	return &Front{cert: c, fronts: map[int]*listener{}}, nil
+// picked up without a restart. They may not exist yet: nothing listens
+// until they do.
+func New(certPath, keyPath string) *Front {
+	return &Front{cert: &certFile{certPath: certPath, keyPath: keyPath}, fronts: map[int]*listener{}}
+}
+
+// HasCert reports whether the certificate can be read.
+func (f *Front) HasCert() bool {
+	_, err := f.cert.get()
+	return err == nil
 }
 
 // Names returns the names the certificate covers.
@@ -63,6 +66,9 @@ func (f *Front) Names() []string {
 // Sync makes the listeners match targets: listen port to the server's own
 // signaling port on this machine. Listeners not in targets are closed.
 func (f *Front) Sync(targets map[int]int) {
+	if len(targets) > 0 && !f.HasCert() {
+		targets = nil
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for port, l := range f.fronts {

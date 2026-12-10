@@ -148,6 +148,7 @@
         <section class="card">
           <h2>Joining from consoles</h2>
           <p class="muted">LAN Games shows <b id="dash-list-name"></b>. Or set the console's DNS to <span id="dash-list-ip" class="mono"></span>.</p>
+          <p id="dash-joins" class="small warn" hidden>Consoles on Minecraft 26.70 and later can see the list but can't join worlds yet. <a href="#/consolejoins">Set it up (about 3 minutes)</a></p>
           <a href="#/help">How to join</a>
         </section>
       </div>
@@ -344,6 +345,7 @@
       <div class="col">
       <h2 class="section-title">Players</h2>
       <div class="card help-links">
+        <a href="#/consolejoins"><b>Consoles joining worlds</b><span class="muted" id="settings-joins-sum">Needed from Minecraft 26.70: a free DuckDNS name so Xbox, PlayStation and Switch can join your worlds.</span></a>
         <a href="#/outside"><b>Friends outside the house</b><span class="muted">Let friends who don't live here join the servers you choose.</span></a>
         <a href="#/people"><b>People</b><span class="muted">Accounts for your kids, and which servers each one can use.</span></a>
         <a href="#/playtime"><b>Play time</b><span class="muted">How long each kid plays, daily limits, bedtimes, and servers' open hours.</span></a>
@@ -709,6 +711,46 @@
         <h2>Servers</h2>
         <p class="muted small">Anyone who takes care of a server can open it to friends outside or close it, on the server's Overview.</p>
         <ul id="outside-servers" class="people"></ul>
+      </section>
+    </section>
+
+    <!-- Consoles joining worlds (owner only) -->
+    <section id="view-consolejoins" class="view narrow" hidden>
+      <div class="crumbs"><a href="#/settings">Settings</a> /</div>
+      <h1>Consoles joining worlds</h1>
+      <p class="muted">Since Minecraft 26.70, Xbox, PlayStation and Switch only join a world over a secure connection, with a certificate for a real web address. Bedrock servers can't do that on their own, so the panel does it for them, using a free name from DuckDNS and a free certificate from Let's Encrypt. Without it, consoles still see the server list but get error <b>Door</b> when they pick a world. Phones, tablets and PCs aren't affected.</p>
+
+      <section class="card">
+        <h2>Status</h2>
+        <div id="joins-status"></div>
+        <p id="joins-error" class="error" hidden></p>
+      </section>
+
+      <form id="joins-form" class="card">
+        <h2>Set up</h2>
+        <ol class="small">
+          <li>Go to <a href="https://www.duckdns.org/" target="_blank" rel="noopener noreferrer">duckdns.org</a> and sign in (with GitHub, Google, Reddit or another account).</li>
+          <li>Under <b>domains</b>, add a name that's free, for example <span class="mono">ourblockparty</span>. Leave its IP as it is: the panel sets it.</li>
+          <li>Copy the <b>token</b> shown at the top of the page, and paste both here.</li>
+        </ol>
+        <label>DuckDNS name
+          <input id="joins-name" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ourblockparty (.duckdns.org)">
+        </label>
+        <label>DuckDNS token
+          <input id="joins-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token">
+        </label>
+        <label>Email <span class="muted">(optional)</span>
+          <input id="joins-email" type="email" maxlength="200" autocomplete="email" placeholder="For Let's Encrypt's notices if a renewal ever fails">
+        </label>
+        <p class="muted small">The panel points the name at this container's home address (<span id="joins-home-ip" class="mono"></span>), gets the certificate, and renews it every couple of months on its own. Nothing needs forwarding on your router for this. The token is kept on this server and never shown again.</p>
+        <div class="row">
+          <button type="submit" class="primary" id="joins-save">Save and set up</button>
+        </div>
+      </form>
+
+      <section class="card">
+        <h2>If consoles still get Door</h2>
+        <p class="muted small">Some home networks block names that lead to a home address ("DNS rebinding protection", for example on Pi-hole, AdGuard Home, pfSense, OPNsense and some internet providers' routers). If a console still gets Door with everything above green, allow <span class="mono">duckdns.org</span> there. To check from a computer at home: <span class="mono">nslookup <span id="joins-check-name">yourname.duckdns.org</span></span> should answer with <span id="joins-check-ip" class="mono"></span>.</p>
       </section>
     </section>
 

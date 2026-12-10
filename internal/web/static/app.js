@@ -233,7 +233,19 @@ function renderDashboard(list, force) {
       : `All ${list.length} are backed up. Longest ago: ${oldest.name}, ${whenShort(oldest.lastBackup).toLowerCase()}.`;
   }
   loadDashAttempts(list);
-  if (me.owner) loadDashOutside();
+  if (me.owner) { loadDashOutside(); loadDashJoins(); }
+}
+
+let dashJoinsAt = 0;
+async function loadDashJoins() {
+  if (Date.now() - dashJoinsAt < 60000) return;
+  dashJoinsAt = Date.now();
+  try {
+    const st = await api("/api/console-joins");
+    const bedrock = serverList.some((s) => !s.type || s.type === "bedrock");
+    $("dash-joins").hidden = st.ready || st.busy || !bedrock;
+    $("settings-joins-sum").textContent = st.ready ? `On: consoles join worlds through ${st.name}.` : "Needed from Minecraft 26.70: a free DuckDNS name so Xbox, PlayStation and Switch can join your worlds.";
+  } catch (_) { /* shown on the page itself */ }
 }
 
 let dashOutsideAt = 0;
@@ -434,8 +446,8 @@ function route() {
     closeFileEditor(true);
   }
   if (next === "joining") next = "help";
-  if (!["servers", "backups", "help", "import", "add", "guide", "people", "outside", "upkeep", "notify", "account", "server", "settings", "playtime", "offsite"].includes(next)) next = "servers";
-  if ((["import", "guide", "people", "outside", "upkeep", "notify", "settings", "playtime", "offsite"].includes(next) && !me.owner) || (next === "add" && !me.canAdd)) {
+  if (!["servers", "backups", "help", "import", "add", "guide", "people", "outside", "upkeep", "notify", "account", "server", "settings", "playtime", "offsite", "consolejoins"].includes(next)) next = "servers";
+  if ((["import", "guide", "people", "outside", "upkeep", "notify", "settings", "playtime", "offsite", "consolejoins"].includes(next) && !me.owner) || (next === "add" && !me.canAdd)) {
     location.hash = "#/"; // not for this account
     return;
   }
@@ -498,6 +510,7 @@ function route() {
   if (next === "account") loadTwo();
   else if ($("two-codes-list").textContent) { $("two-codes-list").textContent = ""; $("two-codes").hidden = true; $("two-actions").hidden = false; }
   if (next === "outside") { loadOutside(false); loadXbox(); }
+  if (next === "consolejoins") { joinsFilled = false; loadJoins(); }
   if (next === "upkeep") loadUpkeep();
   if (next === "notify") loadNotify();
   if (next === "playtime") { closeKidForm(); loadPlaytime(); }
@@ -513,7 +526,7 @@ function setView(v) {
   view = v;
   for (const sec of document.querySelectorAll(".view")) sec.hidden = sec.id !== "view-" + v;
   // Pages without their own menu entry light up the one they're reached from.
-  const navKey = { server: "servers", add: "servers", import: "servers", guide: "help", outside: "settings", upkeep: "settings", notify: "settings", playtime: "settings", offsite: "settings", people: me.owner ? "people" : "account" }[v] || v;
+  const navKey = { server: "servers", add: "servers", import: "servers", guide: "help", outside: "settings", consolejoins: "settings", upkeep: "settings", notify: "settings", playtime: "settings", offsite: "settings", people: me.owner ? "people" : "account" }[v] || v;
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === navKey) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
@@ -3640,6 +3653,84 @@ $("outside-check").addEventListener("click", async (ev) => {
   b.disabled = false;
 });
 
+// ---- Consoles joining worlds: DuckDNS name and certificate (owner only) ----
+
+let joinsBusy = false;
+let joinsFilled = false; // the form was filled from the saved settings
+
+function showJoinsError(err) {
+  $("joins-error").textContent = err ? err.message : "";
+  $("joins-error").hidden = !err;
+}
+
+async function loadJoins() {
+  try {
+    const st = await api("/api/console-joins");
+    if (view !== "consolejoins") return;
+    renderJoins(st);
+  } catch (err) { showJoinsError(err); }
+}
+
+async function joinsAction(path, b, body) {
+  if (b) b.disabled = true;
+  try {
+    renderJoins(await post(path, body));
+    showJoinsError(null);
+    dashJoinsAt = 0;
+  } catch (err) { showJoinsError(err); }
+  if (b) b.disabled = false;
+}
+
+const joinsDate = (t) => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+
+function renderJoins(st) {
+  joinsBusy = st.busy;
+  const items = [];
+  const buttons = [];
+  if (st.mode === "manual") {
+    items.push(checkItem(st.ready, st.ready
+      ? `On, set up by hand: consoles at home join worlds through ${st.name}` + (st.expires ? `. Its certificate is good until ${joinsDate(st.expires)}; renewing it is up to you.` : ".")
+      : `CONSOLE_HOSTNAME is set to ${st.name}, but its certificate can't be read. Check CONSOLE_TLS_CERT and CONSOLE_TLS_KEY.`));
+    items.push(el("li", {}, el("span", { class: "muted small" }, "To have the panel look after the name and certificate instead, remove the CONSOLE_HOSTNAME variable from the container and set it up here.")));
+  } else if (st.mode === "off") {
+    items.push(checkItem(false, "Off. Consoles on Minecraft 26.70 and later can see the server list, but get error Door when they pick a world."));
+  } else {
+    const pointsHome = (st.pointsAt || []).includes(st.homeIP);
+    items.push(checkItem(true, `DuckDNS name: ${st.name}`));
+    items.push(checkItem(pointsHome, pointsHome ? `It leads to this container (${st.homeIP}).`
+      : (st.pointsAt && st.pointsAt.length ? `From here it leads to ${st.pointsAt.join(", ")}, not ${st.homeIP} yet. DuckDNS can take a few minutes.` : `It doesn't look up from here yet. DuckDNS can take a few minutes.`)));
+    if (st.busy) items.push(checkItem(false, `${st.step || "Working"}…`));
+    else if (st.expires) items.push(checkItem(true, `Certificate from Let's Encrypt, good until ${joinsDate(st.expires)}. The panel renews it about a month before.`));
+    else if (!st.error) items.push(checkItem(false, "Getting the certificate…"));
+    items.push(checkItem(st.ready, st.ready ? "Consoles at home join worlds through this name." : "Consoles can't join worlds until the certificate is in place."));
+    if (st.error) items.push(checkItem(false, `Last try${st.errorAt ? ` (${ago(st.errorAt)})` : ""}: ${st.error}. The panel tries again in an hour, or press Try again.`));
+    const renew = el("button", { type: "button", onclick: (ev) => joinsAction("/api/console-joins/renew", ev.currentTarget) }, st.error ? "Try again" : "Check now");
+    const off = el("button", { type: "button", onclick: (ev) => {
+      if (confirm("Turn this off? Consoles on Minecraft 26.70 and later won't be able to join worlds. The DuckDNS token is forgotten.")) joinsAction("/api/console-joins/off", ev.currentTarget);
+    } }, "Turn off");
+    if (!st.busy) buttons.push(renew);
+    buttons.push(off);
+  }
+  $("joins-status").replaceChildren(el("ul", { class: "checklist" }, ...items), buttons.length ? el("div", { class: "row" }, ...buttons) : "");
+  $("joins-form").hidden = st.mode === "manual";
+  $("joins-home-ip").textContent = st.homeIP || "this container's address";
+  $("joins-check-name").textContent = st.name || "yourname.duckdns.org";
+  $("joins-check-ip").textContent = st.homeIP || "this container's address";
+  if (!joinsFilled) {
+    $("joins-name").value = st.mode === "duckdns" || st.name ? (st.name || "").replace(/\.duckdns\.org$/, "") : "";
+    $("joins-email").value = st.email || "";
+    joinsFilled = true;
+  }
+  $("joins-token").placeholder = st.tokenSet ? "Saved. Paste a new one to change it" : "Paste your token";
+  $("joins-save").textContent = st.mode === "duckdns" ? "Save" : "Save and set up";
+}
+
+$("joins-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  joinsAction("/api/console-joins", $("joins-save"), { name: $("joins-name").value, token: $("joins-token").value, email: $("joins-email").value })
+    .then(() => { if ($("joins-error").hidden) $("joins-token").value = ""; });
+});
+
 // ---- Xbox account for friends' consoles (owner only) ----
 
 function xboxButton(text, onclick, cls) {
@@ -3986,6 +4077,7 @@ function enterApp(st) {
     setInterval(loadMyTime, 60 * 1000),
     setInterval(() => { if (signedIn && view === "outside" && !document.hidden) loadOutside(false); }, 10000),
     setInterval(() => { if (signedIn && view === "outside" && !document.hidden) loadXbox(); }, 3000),
+    setInterval(() => { if (signedIn && view === "consolejoins" && joinsBusy && !document.hidden) loadJoins(); }, 2000),
   ];
   if (me.owner && !st.setupDone && !location.hash.startsWith("#/guide")) location.hash = "#/guide";
   else route();

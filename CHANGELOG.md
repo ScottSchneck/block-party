@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.5
+
+- **Consoles joining worlds, set up in Settings.** Since Minecraft 26.70,
+  Xbox, PlayStation and Switch need a real web address with a trusted
+  certificate to join a world from the server list. In **Settings →
+  Consoles joining worlds**, paste a free DuckDNS name and its token: the
+  panel points the name at itself, gets a Let's Encrypt certificate
+  (nothing to forward on the router), renews it before it runs out, and
+  sends consoles at home to your worlds through it. No terminal or
+  container variables needed.
+- The dashboard says when consoles on 26.70 can't join worlds yet, with a
+  link to set it up.
+- `CONSOLE_HOSTNAME` from 1.8.4 still works for a name and certificate you
+  manage yourself.
+
 ## 1.8.4
 
 - **Experimental: joining worlds from consoles on Minecraft 26.70.** Since

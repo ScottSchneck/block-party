@@ -68,10 +68,7 @@ func TestFrontPassesSignalingThrough(t *testing.T) {
 	defer backend.Close()
 	backendPort, _ := strconv.Atoi(backend.URL[len("http://127.0.0.1:"):])
 
-	f, err := New(cp, kp)
-	if err != nil {
-		t.Fatal(err)
-	}
+	f := New(cp, kp)
 	defer f.Close()
 	if names := f.Names(); len(names) != 1 || names[0] != "mc.example.org" {
 		t.Fatalf("Names() = %v", names)
@@ -126,9 +123,9 @@ func TestFrontPassesSignalingThrough(t *testing.T) {
 func TestFrontReloadsCertificate(t *testing.T) {
 	dir := t.TempDir()
 	cp, kp := writeCert(t, dir, "old.example.org")
-	f, err := New(cp, kp)
-	if err != nil {
-		t.Fatal(err)
+	f := New(cp, kp)
+	if len(f.Names()) == 0 {
+		t.Fatal("no names")
 	}
 	time.Sleep(20 * time.Millisecond) // a later modification time
 	writeCert(t, dir, "new.example.org")
@@ -144,10 +141,7 @@ func TestFrontReloadsCertificate(t *testing.T) {
 func TestFrontPortTaken(t *testing.T) {
 	dir := t.TempDir()
 	cp, kp := writeCert(t, dir, "mc.example.org")
-	f, err := New(cp, kp)
-	if err != nil {
-		t.Fatal(err)
-	}
+	f := New(cp, kp)
 	defer f.Close()
 	l, err := net.Listen("tcp", ":0")
 	if err != nil {
@@ -158,5 +152,23 @@ func TestFrontPortTaken(t *testing.T) {
 	f.Sync(map[int]int{port: 1})
 	if f.Ready(port) {
 		t.Fatal("ready on a taken port")
+	}
+}
+
+// Without a certificate yet, nothing listens; once it's there, it does.
+func TestFrontWaitsForCertificate(t *testing.T) {
+	dir := t.TempDir()
+	cp, kp := filepath.Join(dir, "fullchain.pem"), filepath.Join(dir, "privkey.pem")
+	f := New(cp, kp)
+	defer f.Close()
+	port := freePort(t)
+	f.Sync(map[int]int{port: 1})
+	if f.HasCert() || f.Ready(port) {
+		t.Fatal("listening without a certificate")
+	}
+	writeCert(t, dir, "mc.example.org")
+	f.Sync(map[int]int{port: 1})
+	if !f.Ready(port) {
+		t.Fatal("not listening once the certificate is there")
 	}
 }

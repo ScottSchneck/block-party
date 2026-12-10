@@ -792,9 +792,10 @@ apply without a restart.
 | `DNS_ENABLED` | `true` | Built-in DNS on port 53 |
 | `DNS_UPSTREAM` | `1.1.1.1:53` | Where other lookups from home devices go |
 | `PUBLIC_IP` | empty | This home's internet address, if you'd rather set it than have the panel look it up |
-| `CONSOLE_HOSTNAME` | empty | A domain name for this container's home address (for example a DuckDNS name). Minecraft 26.70 consoles only join a server they're handed over to over HTTPS with a trusted certificate; with this set, the panel serves that on each Bedrock server's port + 1 and sends consoles at home there by name. Experimental |
+| `CONSOLE_HOSTNAME` | empty | Only if you'd rather manage the name and certificate yourself: a domain name for this container's home address. Normally you set this up in **Settings → Consoles joining worlds** instead, where the panel looks after a free DuckDNS name and Let's Encrypt certificate. Either way the panel serves HTTPS on each Bedrock server's port + 1 and sends consoles at home there by name (Minecraft 26.70 consoles need it) |
 | `CONSOLE_TLS_CERT` | `/data/tls/fullchain.pem` | The certificate (full chain, PEM) for `CONSOLE_HOSTNAME`, for example from Let's Encrypt. Read again when it changes |
 | `CONSOLE_TLS_KEY` | `/data/tls/privkey.pem` | Its private key (PEM) |
+| `ACME_DIRECTORY` | Let's Encrypt | Where Settings → Consoles joining worlds gets certificates. For testing, Let's Encrypt's staging directory |
 | `PUBLIC_IP_LOOKUP` | ipify, icanhazip, ifconfig.me | Where the panel asks for this home's internet address (comma-separated URLs), or `off` |
 | `UPNP_GATEWAY` | empty | The router's UPnP description URL, if searching the network doesn't find it |
 | `DNS_ANSWER_INTERNET` | `false` | Older setting: always answer the featured names for consoles on the internet (with `PUBLIC_IP`). The **Friends on Xbox, PlayStation and Switch** switch does this now |

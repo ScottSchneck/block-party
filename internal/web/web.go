@@ -33,6 +33,7 @@ import (
 
 	"github.com/ScottSchneck/block-party/internal/activity"
 	"github.com/ScottSchneck/block-party/internal/auth"
+	"github.com/ScottSchneck/block-party/internal/consolejoin"
 	"github.com/ScottSchneck/block-party/internal/notify"
 	"github.com/ScottSchneck/block-party/internal/offsite"
 	"github.com/ScottSchneck/block-party/internal/outside"
@@ -59,6 +60,9 @@ type Options struct {
 	// Friends tab. Tests may leave it nil; the panel then makes one that
 	// isn't running.
 	Xbox *xbox.Manager
+	// ConsoleJoins is the DuckDNS name and certificate consoles on 26.70+
+	// need. Tests may leave it nil (one that isn't running is made).
+	ConsoleJoins *consolejoin.Manager
 	// Offsite copies backups elsewhere; tests may leave it nil (one that
 	// isn't running is made).
 	Offsite *offsite.Manager
@@ -75,6 +79,7 @@ type Server struct {
 	activity *activity.Log
 	out      *outside.Manager
 	xbox     *xbox.Manager
+	joins    *consolejoin.Manager
 	off      *offsite.Manager
 	notifier *notify.Notifier
 	log      *slog.Logger
@@ -117,6 +122,11 @@ func New(opts Options, mgr *servers.Manager) (*Server, error) {
 	s.xbox = opts.Xbox
 	if s.xbox == nil {
 		s.xbox = xbox.New(xbox.Options{DataDir: opts.DataDir})
+	}
+	s.joins = opts.ConsoleJoins
+	if s.joins == nil {
+		s.joins = consolejoin.New(consolejoin.Options{DataDir: opts.DataDir,
+			CertPath: filepath.Join(opts.DataDir, "tls", "fullchain.pem"), KeyPath: filepath.Join(opts.DataDir, "tls", "privkey.pem")})
 	}
 	code, usesOld, err := store.EnsureSetupCode()
 	if err != nil {
@@ -219,6 +229,7 @@ func (s *Server) routes() http.Handler {
 	s.peopleRoutes(mux)
 	s.outsideRoutes(mux)
 	s.xboxRoutes(mux)
+	s.consoleJoinRoutes(mux)
 	s.addonRoutes(mux)
 	s.pluginRoutes(mux)
 	s.hytaleRoutes(mux)
