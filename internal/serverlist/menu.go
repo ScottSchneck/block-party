@@ -169,7 +169,7 @@ func (m *menu) showMain(reason string, onlyFirst bool) {
 				continue
 			}
 			if p.Running {
-				house = append(house, Server{Name: p.Name, Address: m.host, Port: uint16(p.Port), NetherNetPort: uint16(p.NetherNetPort)})
+				house = append(house, panelTarget(p, m.host, m.outside))
 			}
 		}
 	}
@@ -403,4 +403,15 @@ func hostPort(s Server) string {
 		return s.Address
 	}
 	return s.Address + ":" + strconv.Itoa(int(s.Port))
+}
+
+// panelTarget is where the menu sends a console for one of the panel's
+// servers. Consoles at home go by name to the panel's HTTPS signaling when
+// it's set up (26.70+ consoles need it); otherwise to host.
+func panelTarget(p PanelServer, host string, outside bool) Server {
+	s := Server{Name: p.Name, Address: host, Port: uint16(p.Port), NetherNetPort: uint16(p.NetherNetPort)}
+	if !outside && p.HTTPSHost != "" && p.HTTPSPort != 0 {
+		s.Address, s.NetherNetPort = p.HTTPSHost, uint16(p.HTTPSPort)
+	}
+	return s
 }

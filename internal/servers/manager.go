@@ -451,6 +451,8 @@ type Joinable struct {
 	// NetherNetPort is where consoles joining over NetherNet go, when it
 	// isn't Port (a Java server's Geyser: see NetherNetPort).
 	NetherNetPort int
+	// Bedrock is set for Bedrock Dedicated Servers (not Java with Geyser).
+	Bedrock bool
 }
 
 // Joinable returns the panel's servers for the console menu. Only running
@@ -473,6 +475,8 @@ func (m *Manager) Joinable() []Joinable {
 		j := Joinable{Name: st.Name, Port: st.Port, Running: running}
 		if st.Type == TypeJava {
 			j.NetherNetPort = GeyserNetherNetPort(st.Port)
+		} else {
+			j.Bedrock = true
 		}
 		out = append(out, j)
 	}
@@ -676,6 +680,11 @@ const bedrockUDPPortCount = 20
 // both TCP (signaling) and UDP (gameplay): the next one up, since the Java
 // server itself listens on TCP on its own port (each server has two).
 func GeyserNetherNetPort(port int) int { return port + 1 }
+
+// SignalingFrontPort is where the panel serves HTTPS signaling for a Bedrock
+// server (see package signalfront): the next one up, which Bedrock leaves
+// free on NetherNet (server-portv6 is ignored there).
+func SignalingFrontPort(port int) int { return port + 1 }
 
 // HostAddresses are this container's addresses, for game servers that tell
 // consoles where to connect: its address at home, and the home's internet

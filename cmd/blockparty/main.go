@@ -27,6 +27,7 @@ import (
 	"github.com/ScottSchneck/block-party/internal/outside"
 	"github.com/ScottSchneck/block-party/internal/serverlist"
 	"github.com/ScottSchneck/block-party/internal/servers"
+	"github.com/ScottSchneck/block-party/internal/signalfront"
 	"github.com/ScottSchneck/block-party/internal/web"
 	"github.com/ScottSchneck/block-party/internal/xbox"
 	"github.com/df-mc/go-nethernet"
@@ -134,11 +135,45 @@ func main() {
 	zone, _ := time.Now().Zone()
 	slog.Info("scheduled backups use the container's time zone; set TZ to change it", "timeZone", time.Local.String(), "abbrev", zone, "now", time.Now().Format("15:04"))
 
+	// Consoles on Minecraft 26.70+ only join a server they're handed over to
+	// over HTTPS with a trusted certificate. With a domain name and its
+	// certificate, the panel serves that in front of each Bedrock server.
+	var front *signalfront.Front
+	if cfg.ConsoleHost != "" {
+		f, err := signalfront.New(cfg.ConsoleCert, cfg.ConsoleKey)
+		if err != nil {
+			slog.Warn("CONSOLE_HOSTNAME is set, but its certificate can't be read; consoles on 26.70+ can't join Bedrock servers",
+				"hostname", cfg.ConsoleHost, "cert", cfg.ConsoleCert, "key", cfg.ConsoleKey, "error", err)
+		} else {
+			front = f
+			slog.Info("consoles at home are sent to Bedrock servers by name, over HTTPS", "hostname", cfg.ConsoleHost, "certificate names", f.Names())
+			syncFronts := func() {
+				targets := map[int]int{}
+				for _, j := range mgr.Joinable() {
+					if j.Bedrock && j.Running {
+						targets[servers.SignalingFrontPort(j.Port)] = j.Port
+					}
+				}
+				front.Sync(targets)
+			}
+			syncFronts()
+			go func() {
+				for range time.Tick(3 * time.Second) {
+					syncFronts()
+				}
+			}()
+		}
+	}
+
 	// The console menu lists the servers the panel runs.
 	cfg.PanelServers = func() []serverlist.PanelServer {
 		var out []serverlist.PanelServer
 		for _, j := range mgr.Joinable() {
-			out = append(out, serverlist.PanelServer{Name: j.Name, Port: j.Port, Running: j.Running, NetherNetPort: j.NetherNetPort})
+			p := serverlist.PanelServer{Name: j.Name, Port: j.Port, Running: j.Running, NetherNetPort: j.NetherNetPort}
+			if fp := servers.SignalingFrontPort(j.Port); front != nil && j.Bedrock && front.Ready(fp) {
+				p.HTTPSHost, p.HTTPSPort = cfg.ConsoleHost, fp
+			}
+			out = append(out, p)
 		}
 		return out
 	}
@@ -234,7 +269,8 @@ func main() {
 	}
 
 	cfg.OnPick = func(gamertag, xuid string, verified bool, address string, port uint16) {
-		if address == cfg.ListIP.String() || (cfg.PublicIP.IsValid() && address == cfg.PublicIP.String()) ||
+		if address == cfg.ListIP.String() || (cfg.ConsoleHost != "" && address == cfg.ConsoleHost) ||
+			(cfg.PublicIP.IsValid() && address == cfg.PublicIP.String()) ||
 			(out.Info().Host != "" && address == out.Info().Host) ||
 			(out.Info().IP.IsValid() && address == out.Info().IP.String()) {
 			mgr.NoteMenuPick(int(port), gamertag, xuid, verified)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.8.4
+
+- **Experimental: joining worlds from consoles on Minecraft 26.70.** Since
+  26.70, a console handed over from the server list to a game server only
+  connects over HTTPS with a trusted certificate, and Bedrock servers
+  can't do HTTPS, so picking a world failed with Door. With a domain name
+  for the panel's home address and its certificate (settings
+  `CONSOLE_HOSTNAME`, `CONSOLE_TLS_CERT`, `CONSOLE_TLS_KEY`), the panel
+  now serves HTTPS in front of each Bedrock server and sends consoles at
+  home there by name. Nothing changes until `CONSOLE_HOSTNAME` is set.
+  Friends outside and Java servers with consoles come next.
+
 ## 1.8.3
 
 - **Works with Minecraft 26.70 (Deep Freeze).** 1.8.2 shipped without

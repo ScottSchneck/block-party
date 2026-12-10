@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -72,6 +73,14 @@ type Config struct {
 
 	ServersFile string
 	DataDir     string
+	// ConsoleHost is a domain name for this container's home address, with
+	// a trusted certificate in ConsoleCert and ConsoleKey (PEM files). When
+	// set, consoles at home are sent to Bedrock servers by this name, over
+	// HTTPS signaling the panel serves (CONSOLE_HOSTNAME,
+	// CONSOLE_TLS_CERT, CONSOLE_TLS_KEY).
+	ConsoleHost string
+	ConsoleCert string
+	ConsoleKey  string
 	AuthOff     bool // testing only: skip Xbox sign-in checks
 	// RequireSignIn turns away consoles whose Xbox sign-in can't be verified.
 	// Off by default: the game server does its own checks.
@@ -208,6 +217,10 @@ func LoadConfig() (*Config, error) {
 		}
 		c.ListIP = ip
 	}
+
+	c.ConsoleHost = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(env("CONSOLE_HOSTNAME", ""))), ".")
+	c.ConsoleCert = env("CONSOLE_TLS_CERT", filepath.Join(c.DataDir, "tls", "fullchain.pem"))
+	c.ConsoleKey = env("CONSOLE_TLS_KEY", filepath.Join(c.DataDir, "tls", "privkey.pem"))
 
 	if pub := env("PUBLIC_IP", ""); pub != "" {
 		ip, err := netip.ParseAddr(pub)
@@ -399,6 +412,12 @@ type PanelServer struct {
 	// over NetherNet are sent instead of Port (a Java server's Geyser can't
 	// take NetherNet on the Java server's own TCP port).
 	NetherNetPort int
+	// HTTPSHost and HTTPSPort, when set, are where consoles at home are
+	// sent instead: a domain name with a trusted certificate and the
+	// panel's HTTPS signaling in front of the server. Consoles on 26.70+
+	// only join a server they're handed over to that way.
+	HTTPSHost string
+	HTTPSPort int
 }
 
 func loadServers(path string) ([]Server, error) {
