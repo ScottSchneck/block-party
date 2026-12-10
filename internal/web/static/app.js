@@ -3683,15 +3683,15 @@ async function joinsAction(path, b, body) {
 
 const joinsDate = (t) => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 
-function renderJoins(st) {
-  joinsBusy = st.busy;
+// joinsChecklist is the status of console joins as checklist lines (the
+// Settings page and the setup guide).
+function joinsChecklist(st) {
   const items = [];
-  const buttons = [];
   if (st.mode === "manual") {
     items.push(checkItem(st.ready, st.ready
       ? `On, set up by hand: consoles at home join worlds through ${st.name}` + (st.expires ? `. Its certificate is good until ${joinsDate(st.expires)}; renewing it is up to you.` : ".")
       : `CONSOLE_HOSTNAME is set to ${st.name}, but its certificate can't be read. Check CONSOLE_TLS_CERT and CONSOLE_TLS_KEY.`));
-    items.push(el("li", {}, el("span", { class: "muted small" }, "To have the panel look after the name and certificate instead, remove the CONSOLE_HOSTNAME variable from the container and set it up here.")));
+    items.push(el("li", {}, el("span", { class: "muted small" }, "To have the panel look after the name and certificate instead, remove the CONSOLE_HOSTNAME variable from the container and set it up in Settings → Consoles joining worlds.")));
   } else if (st.mode === "off") {
     items.push(checkItem(false, "Off. Consoles on Minecraft 26.70 and later can see the server list, but get error Door when they pick a world."));
   } else {
@@ -3712,7 +3712,16 @@ function renderJoins(st) {
         ? "Friends' consoles join the servers open to them through this name. Check the TCP forwards on the Friends outside page."
         : "Friends' consoles can't join worlds until the certificate covers this name."));
     }
-    if (st.error) items.push(checkItem(false, `Last try${st.errorAt ? ` (${ago(st.errorAt)})` : ""}: ${st.error}. The panel tries again in an hour, or press Try again.`));
+    if (st.error) items.push(checkItem(false, `Last try${st.errorAt ? ` (${ago(st.errorAt)})` : ""}: ${st.error}. The panel tries again in an hour, or press Try again in Settings → Consoles joining worlds.`));
+  }
+  return items;
+}
+
+function renderJoins(st) {
+  joinsBusy = st.busy;
+  const items = joinsChecklist(st);
+  const buttons = [];
+  if (st.mode === "duckdns") {
     const renew = el("button", { type: "button", onclick: (ev) => joinsAction("/api/console-joins/renew", ev.currentTarget) }, st.error ? "Try again" : "Check now");
     const off = el("button", { type: "button", onclick: (ev) => {
       if (confirm("Turn this off? Consoles on Minecraft 26.70 and later won't be able to join worlds. The DuckDNS token is forgotten.")) joinsAction("/api/console-joins/off", ev.currentTarget);
@@ -4353,12 +4362,46 @@ function showGuideStep(step) {
     const n = Number(li.dataset.step);
     li.className = n === step ? "current" : (n < step ? "done" : "");
   }
-  $("guide-step-label").textContent = `step ${step} of 4`;
+  $("guide-step-label").textContent = `step ${step} of 5`;
   $("guide-back").disabled = step === 1;
-  $("guide-next").textContent = step === 4 ? "Finish" : (step === 1 ? "Save and continue" : "Next");
-  if (step === 3) renderGuideServers();
-  if (step === 4) renderChecklist();
+  $("guide-next").textContent = step === 5 ? "Finish" : (step === 1 ? "Save and continue" : "Next");
+  if (step === 3) loadGuideJoins();
+  if (step === 4) renderGuideServers();
+  if (step === 5) renderChecklist();
 }
+
+// Step 3: the DuckDNS name consoles on 26.70+ need to join worlds.
+let guideJoinsTimer = null;
+let guideJoinsOutside = ""; // kept when saving from here
+async function loadGuideJoins() {
+  clearTimeout(guideJoinsTimer);
+  let st;
+  try { st = await api("/api/console-joins"); } catch (_) { return; }
+  if (view !== "guide" || guideStep !== 3) return;
+  guideJoinsOutside = st.outsideName || "";
+  $("guide-joins-status").replaceChildren(...joinsChecklist(st));
+  $("guide-joins-form").hidden = st.mode === "manual" || st.ready;
+  if (!$("guide-joins-name").value && st.name) $("guide-joins-name").value = st.name.replace(/\.duckdns\.org$/, "");
+  $("guide-joins-token").placeholder = st.tokenSet ? "Saved. Paste a new one to change it" : "Paste your token";
+  if (st.busy || (st.mode === "duckdns" && !st.ready && !st.error)) guideJoinsTimer = setTimeout(loadGuideJoins, 2000);
+}
+
+$("guide-joins-save").addEventListener("click", async (ev) => {
+  const b = ev.currentTarget;
+  const msg = $("guide-joins-msg");
+  b.disabled = true;
+  try {
+    await post("/api/console-joins", { name: $("guide-joins-name").value, outsideName: guideJoinsOutside, token: $("guide-joins-token").value });
+    $("guide-joins-token").value = "";
+    msg.hidden = true;
+    dashJoinsAt = 0;
+  } catch (err) {
+    msg.hidden = false;
+    msg.textContent = err.message;
+  }
+  b.disabled = false;
+  loadGuideJoins();
+});
 
 function renderGuideServers() {
   const g = guideInfo;
@@ -4393,7 +4436,13 @@ async function renderChecklist() {
   } else if (g.importWaiting > 0) {
     items.push(checkItem(false, `${g.importWaiting} server${g.importWaiting === 1 ? " is" : "s are"} waiting in the import folder.`));
   }
-  if (g.listIP) items.push(checkItem(true, `Consoles and their DNS settings use ${g.listIP}, so keep it from changing: in Unraid, give the container a fixed IP address in its settings.`));
+  try {
+    const j = await api("/api/console-joins");
+    items.push(j.ready
+      ? checkItem(true, `Consoles join worlds through ${j.name}.`)
+      : checkItem(false, "Consoles on Minecraft 26.70 and later can't join worlds yet: set it up in step 3, or later in Settings → Consoles joining worlds."));
+  } catch (_) { /* not shown */ }
+  if (g.listIP) items.push(checkItem(true, `Consoles find the server list at ${g.listIP}, so keep it from changing: in Unraid, give the container a fixed IP address in its settings.`));
   items.push(checkItem(true, `Bookmark ${location.origin} on your phone; the panel works there too.`));
   $("guide-checklist").replaceChildren(...items);
 }
@@ -4431,7 +4480,7 @@ $("guide-next").addEventListener("click", async () => {
     showGuideStep(2);
     return;
   }
-  if (guideStep === 4) { finishGuide(); return; }
+  if (guideStep === 5) { finishGuide(); return; }
   showGuideStep(guideStep + 1);
 });
 

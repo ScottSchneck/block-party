@@ -288,17 +288,17 @@
       <div class="cols">
       <div class="col">
       <div class="card">
-        <h2>At home, the easy way</h2>
-        <p>Open Minecraft, go to <b>Play → Friends</b>, and under <b>LAN Games</b> pick <b id="join-list-name"></b>. Then pick a server. A PS5 finds it this way with no other setup.</p>
+        <h2>At home</h2>
+        <p>On any Xbox, PlayStation or Switch, open Minecraft, go to <b>Play → Friends</b>, and under <b>LAN Games</b> pick <b id="join-list-name"></b>. Then pick a server.</p>
+        <p class="muted small">If it isn't there, the console has to be on the same home network as the panel (not a guest Wi-Fi).</p>
       </div>
       <div class="card">
-        <h2>If it isn't there, or on an Xbox or Switch</h2>
-        <ol class="steps-list">
-          <li>Set the console's DNS to <b id="join-list-ip" class="mono"></b>.</li>
-          <li>Restart the console.</li>
-          <li>Open Minecraft, go to <b>Servers</b>, and join any featured server, such as The Hive.</li>
-          <li>You land in the menu of your servers. Pick one.</li>
-        </ol>
+        <h2>Error Door when picking a world</h2>
+        <p class="muted">Since Minecraft 26.70, consoles only join a world through a web address with a certificate. The panel's owner sets that up once in <b>Settings → Consoles joining worlds</b> (a free DuckDNS name, about 3 minutes).</p>
+        <details class="small">
+          <summary>Older Minecraft (before 26.62): join through DNS</summary>
+          <p class="muted">Set the console's DNS to <b id="join-list-ip" class="mono"></b>, restart it, open Minecraft, go to <b>Servers</b>, and join any featured server such as The Hive. Newer consoles refuse this.</p>
+        </details>
       </div>
       </div>
       <div class="col">
@@ -398,8 +398,9 @@
         <ol class="steps" id="guide-steps">
           <li data-step="1">Your gamertag</li>
           <li data-step="2">Joining from consoles</li>
-          <li data-step="3">Your servers</li>
-          <li data-step="4">Checklist</li>
+          <li data-step="3">Joining worlds</li>
+          <li data-step="4">Your servers</li>
+          <li data-step="5">Checklist</li>
         </ol>
 
         <div class="guide-pane" data-step="1">
@@ -415,12 +416,34 @@
         </div>
 
         <div class="guide-pane" data-step="2">
-          <p><b>At home, the easy way:</b> open Minecraft, go to <b>Play → Friends</b>, and under <b>LAN Games</b> pick <b id="guide-list-name"></b>. Then pick a server. A PS5 finds it this way with no other setup.</p>
-          <p><b>If it isn't there</b> (or on an Xbox or Switch): set the console's DNS to <b id="guide-list-ip"></b>, restart the console, open Minecraft, go to <b>Servers</b> and join any featured server, such as The Hive. You'll land in the menu of your servers.</p>
+          <p><b>At home:</b> on any Xbox, PlayStation or Switch, open Minecraft, go to <b>Play → Friends</b>, and under <b>LAN Games</b> pick <b id="guide-list-name"></b>. Then pick a server. There's nothing to set up on the console.</p>
+          <p><b>If it isn't there:</b> the console has to be on the same home network as this server (not a guest Wi-Fi), and Block Party needs its own address on the network (in Unraid, a custom network such as br0). Friends who don't live here join through the Friends tab instead: see <b>Friends outside</b> in Settings once you're done here.</p>
+          <p class="muted small">Minecraft older than 26.62 could also join through DNS: set the console's DNS to <b id="guide-list-ip"></b> and join a featured server such as The Hive. Newer consoles refuse that.</p>
           <p class="muted small">Players still need to be on a server's allowlist; anyone the menu sends in who isn't shows up under <b>Tried to join</b> on that server's Players tab, with an Allow button.</p>
         </div>
 
         <div class="guide-pane" data-step="3">
+          <p>Since Minecraft 26.70, Xbox, PlayStation and Switch can see the server list but get error <b>Door</b> when they pick a world, unless the panel has a free web address with a certificate. It takes about 3 minutes, once:</p>
+          <ol class="small">
+            <li>Go to <a href="https://www.duckdns.org/" target="_blank" rel="noopener noreferrer">duckdns.org</a> and sign in (GitHub, Google, Reddit or another account).</li>
+            <li>Add a name that's free, for example <span class="mono">ourblockparty</span>. Leave its IP as it is.</li>
+            <li>Copy the <b>token</b> at the top of the page and paste both here.</li>
+          </ol>
+          <ul id="guide-joins-status" class="checklist"></ul>
+          <div id="guide-joins-form">
+            <label>DuckDNS name
+              <input id="guide-joins-name" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ourblockparty (.duckdns.org)">
+            </label>
+            <label>DuckDNS token
+              <input id="guide-joins-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token">
+            </label>
+            <div class="row"><button type="button" id="guide-joins-save">Set it up</button></div>
+          </div>
+          <p id="guide-joins-msg" class="small error" hidden></p>
+          <p class="muted small">You can also skip this and do it later in Settings → Consoles joining worlds, where you can add a second name for friends outside. Phones, tablets and PCs don't need it.</p>
+        </div>
+
+        <div class="guide-pane" data-step="4">
           <p id="guide-servers-text"></p>
           <div class="row">
             <a class="button" href="#/import" id="guide-import" hidden>Import from Crafty</a>
@@ -428,7 +451,7 @@
           </div>
         </div>
 
-        <div class="guide-pane" data-step="4">
+        <div class="guide-pane" data-step="5">
           <ul id="guide-checklist" class="checklist"></ul>
         </div>
 

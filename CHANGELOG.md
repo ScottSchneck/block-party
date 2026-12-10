@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.6
+
+- The setup guide has a new **Joining worlds** step: set up the free
+  DuckDNS name consoles on Minecraft 26.70 need, right there (or skip it
+  and do it later in Settings).
+- The guide and Help no longer send consoles through DNS, which newer
+  Minecraft refuses: LAN Games works on every console. Help explains error
+  Door when picking a world, and where it's fixed.
+
 ## 1.8.5
 
 - **Consoles joining worlds, set up in Settings.** Since Minecraft 26.70,
