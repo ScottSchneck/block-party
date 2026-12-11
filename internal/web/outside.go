@@ -22,6 +22,30 @@ func (s *Server) outsideRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/outside/check", ownerOnly(s.checkOutside))
 	mux.HandleFunc("GET /api/servers/{id}/outside", s.withServer(levelRun, s.serverOutside))
 	mux.HandleFunc("POST /api/servers/{id}/outside", s.withServer(levelCare, s.setServerOutside))
+	mux.HandleFunc("POST /api/servers/{id}/lan", s.withServer(levelCare, s.setServerLAN))
+}
+
+// setServerLAN shows a Bedrock server on its own under LAN Games, or stops.
+func (s *Server) setServerLAN(w http.ResponseWriter, r *http.Request, srv *servers.Server) {
+	var req struct {
+		On bool `json:"on"`
+	}
+	if !readBody(w, r, &req) {
+		return
+	}
+	was := srv.LANVisible()
+	if err := srv.SetLANVisible(req.On); err != nil {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	if was != req.On {
+		if req.On {
+			s.note(r, srv, "showed the server on its own under LAN Games")
+		} else {
+			s.note(r, srv, "stopped showing the server on its own under LAN Games")
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"on": srv.LANVisible()})
 }
 
 // OutsideServers lists the panel's servers for the outside package.

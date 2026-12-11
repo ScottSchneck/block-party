@@ -290,6 +290,29 @@ func TestOutsideAccessPermissions(t *testing.T) {
 	}
 }
 
+func TestLANGamesSwitchPermissions(t *testing.T) {
+	s, dir := newTestServer(t)
+	addTestServer(t, s, dir, "amy", "Amy's Server", 19140)
+	h := s.routes()
+	owner := ownerCookie(s)
+	call(h, "POST", "/api/users", `{"username":"Amy","password":"amy password 1"}`, owner)
+	call(h, "POST", "/api/users", `{"username":"Sid","password":"sid password 1"}`, owner)
+	call(h, "PUT", "/api/users/Amy", `{"grants":{"amy":"care"}}`, owner)
+	call(h, "PUT", "/api/users/Sid", `{"grants":{"amy":"run"}}`, owner)
+	amy := sessionFrom(t, call(h, "POST", "/api/auth/login", `{"username":"Amy","password":"amy password 1"}`))
+	sid := sessionFrom(t, call(h, "POST", "/api/auth/login", `{"username":"Sid","password":"sid password 1"}`))
+	if w := call(h, "POST", "/api/servers/amy/lan", `{"on":true}`, sid); w.Code != 403 {
+		t.Errorf("run-level kid switched it: %d", w.Code)
+	}
+	w := call(h, "POST", "/api/servers/amy/lan", `{"on":true}`, amy)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"on":true`) {
+		t.Fatalf("switch on: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "GET", "/api/servers", "", sid); !strings.Contains(w.Body.String(), `"lanVisible":true`) {
+		t.Errorf("server list doesn't show it: %s", w.Body)
+	}
+}
+
 func TestAddonRoutes(t *testing.T) {
 	s, dir := newTestServer(t)
 	addTestServer(t, s, dir, "amy", "Amy's Server", 19140)

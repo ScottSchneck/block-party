@@ -63,6 +63,8 @@ type Status struct {
 	HoldVersion bool `json:"holdVersion,omitempty"`
 	// Outside is true while it's open to friends outside the house.
 	Outside bool `json:"outside,omitempty"`
+	// LANVisible: shown on its own under LAN Games (Bedrock servers).
+	LANVisible bool `json:"lanVisible,omitempty"`
 	// Java servers: the Paper build, memory (MB), and a newer release when
 	// there is one ("1.21.5 (Paper build 12)").
 	Build    int    `json:"build,omitempty"`
@@ -213,7 +215,7 @@ func (s *Server) Status() Status {
 		ID: s.meta.ID, Name: s.meta.Name, Type: s.meta.Type, Version: s.meta.Version,
 		Port: s.meta.Port, State: s.state, Message: s.message, AutoStart: s.meta.AutoStart,
 		Players: []Player{}, Preview: s.meta.Preview, Waiting: len(s.attempts),
-		Outside: s.meta.Outside, HoldVersion: s.meta.HoldVersion, Hours: s.hoursStatusLocked(time.Now()),
+		Outside: s.meta.Outside, LANVisible: s.meta.LANVisible && s.meta.Type != TypeJava && s.meta.Type != TypeHytale, HoldVersion: s.meta.HoldVersion, Hours: s.hoursStatusLocked(time.Now()),
 	}
 	if s.isJava() {
 		st.Build, st.MemoryMB = s.meta.Build, s.meta.MemoryMB

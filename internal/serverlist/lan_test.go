@@ -107,12 +107,12 @@ func mustSelfSigned(t *testing.T) *nethernet.Identity {
 // The Minecraft listener's status pushes keep the list's card, updating only
 // the player count.
 func TestLANCardKeepsVersionOnStatusUpdates(t *testing.T) {
-	d, err := discovery.ListenConfig{}.Listen("127.0.0.1:0")
+	mux, err := listenLANMux("127.0.0.1:0", slog.Default())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
-	s := newLANSignaling(d, lanServerData(&Config{ListName: "Family Servers", ListSubtitle: "Pick"}))
+	defer mux.Close()
+	s := newLANSignaling(mux.world(), lanServerData(&Config{ListName: "Family Servers", ListSubtitle: "Pick"}))
 	s.PongData([]byte("MCPE;Family Servers;2225;1.26.60;3;100;123;Pick;Adventure;2;19132;19132;0;"))
 	if s.card.PlayerCount != 3 || s.card.Version == "" || s.card.LevelName != "Family Servers" || s.card.Nonce == "" {
 		t.Errorf("card after a status push: %+v", s.card)

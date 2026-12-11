@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.0
+
+- **Show a server on its own under LAN Games.** Each Bedrock server's
+  Overview tab has a new **LAN Games** card. Turn it on and, while the
+  server is running, it shows under **Play → Friends → LAN Games** next to
+  the server list. Consoles at home pick it and join it straight away: no
+  menu, and no DuckDNS name or certificate needed. It's off by default, and
+  the server stays in the server list either way.
+- Settings → LAN visibility points to the new card. (The server's own
+  setting stays off: only one program can answer LAN searches, and the
+  panel answers for all its servers.)
+
 ## 1.8.6
 
 - The setup guide has a new **Joining worlds** step: set up the free

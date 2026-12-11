@@ -614,6 +614,7 @@ async function loadOverview() {
   if (id !== selected || tab !== "overview") return;
   loadUse(false);
   renderOverviewOutside(outsideV, id);
+  renderOverviewLAN(id);
   if (acts) $("ov-activity").replaceChildren(...(acts.length ? acts.map((e) => activityRow(e, false)) : [emptyRow("Nothing yet.")]));
   // World
   const fields = {};
@@ -1177,6 +1178,7 @@ function renderSettings() {
         el("div", { class: "top" }, el("span", { class: "label" }, f.label), control(f)),
         f.help ? el("div", { class: "help" }, f.help) : null,
         f.link === "players" ? el("div", { class: "help" }, el("a", { href: serverHref(selected, "players") }, "Open the Players tab")) : null,
+        f.link === "overview" ? el("div", { class: "help" }, el("a", { href: serverHref(selected, "overview") }, "Open the Overview tab")) : null,
         dirty ? el("div", { class: "changed" }, `Changed from ${f.value || "(not set)"}`) : null,
         warn ? el("div", { class: "warn" }, "⚠ " + f.warning) : null);
     })));
@@ -3493,6 +3495,35 @@ function inviteText(v, name) {
     v.java ? "Send me your gamertag (or Java username) first so I can put you on the allowlist."
       : "Send me your gamertag first so I can put you on the allowlist.");
   return lines.join("\n");
+}
+
+// A Bedrock server can also be shown on its own under LAN Games (Play →
+// Friends): consoles at home then join it directly, without the menu.
+function renderOverviewLAN(id) {
+  const s = serverList.find((x) => x.id === id);
+  const bedrock = s && s.type !== "java" && s.type !== "hytale";
+  $("ov-lan-card").hidden = !bedrock;
+  if (!bedrock) return;
+  const on = !!s.lanVisible;
+  $("ov-lan-text").textContent = on
+    ? (s.state === "running"
+      ? `Shown on its own under Play → Friends → LAN Games. Consoles at home join it straight away, without the server list menu. It's still in the server list too.`
+      : `Shown on its own under LAN Games while it's running. It's still in the server list too.`)
+    : "Only in the server list. Turn this on to also show it on its own under Play → Friends → LAN Games, so consoles at home can join it straight away.";
+  const actions = [];
+  if (access(s) >= CARE) {
+    actions.push(btn(on ? "Stop showing under LAN Games" : "Show under LAN Games", async (ev) => {
+      const b = ev.currentTarget;
+      b.disabled = true;
+      try {
+        const v = await post(`/api/servers/${encodeURIComponent(id)}/lan`, { on: !on });
+        s.lanVisible = v.on;
+        if (id === selected) renderOverviewLAN(id);
+        refresh();
+      } catch (err) { alert(err.message); b.disabled = false; }
+    }, on ? "" : "primary"));
+  }
+  $("ov-lan-actions").replaceChildren(...actions);
 }
 
 function renderOverviewOutside(v, id) {

@@ -129,6 +129,9 @@ type Meta struct {
 	// Outside is true while the server is open to friends outside the
 	// house (it also needs outside access on in the panel).
 	Outside bool `json:"outside,omitempty"`
+	// LANVisible: a Bedrock server also shown on its own under LAN Games
+	// (the console server list announces it; see SetLANVisible).
+	LANVisible bool `json:"lanVisible,omitempty"`
 	// HoldVersion keeps the server on its Bedrock version: overnight
 	// updates skip it.
 	HoldVersion bool `json:"holdVersion,omitempty"`
@@ -453,6 +456,10 @@ type Joinable struct {
 	NetherNetPort int
 	// Bedrock is set for Bedrock Dedicated Servers (not Java with Geyser).
 	Bedrock bool
+	// LANVisible: shown on its own under LAN Games too (Bedrock only).
+	LANVisible bool
+	// Players is how many are on it now.
+	Players int
 }
 
 // Joinable returns the panel's servers for the console menu. Only running
@@ -472,11 +479,12 @@ func (m *Manager) Joinable() []Joinable {
 			}
 			running = st.ConsolesLive
 		}
-		j := Joinable{Name: st.Name, Port: st.Port, Running: running}
+		j := Joinable{Name: st.Name, Port: st.Port, Running: running, Players: len(st.Players)}
 		if st.Type == TypeJava {
 			j.NetherNetPort = GeyserNetherNetPort(st.Port)
 		} else {
 			j.Bedrock = true
+			j.LANVisible = s.LANVisible()
 		}
 		out = append(out, j)
 	}

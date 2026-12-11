@@ -242,6 +242,9 @@ list by themselves under **Friends → LAN Games**, with no DNS change at all.
 Minecraft 26.60 and later look for LAN games on UDP 7551, so the container
 needs its own IP on your network (Unraid's `br0`, or host networking): LAN
 searches are broadcasts, which don't get through Docker's port mapping.
+A Bedrock server can also show there on its own (its Overview tab → **LAN
+Games**), so consoles at home join it directly, without the menu or a
+certificate.
 Otherwise, set the console's DNS to the container's IP, **restart the
 console**, open Minecraft, and join any featured server. (On Minecraft
 26.62 and later the featured-server way stops at error Terracotta or "try

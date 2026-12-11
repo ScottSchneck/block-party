@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"io"
 	"log/slog"
 	"net"
 	"strconv"
@@ -29,12 +30,15 @@ import (
 const lanDiscoveryPort = discovery.DefaultPort
 
 // startLANDiscovery answers LAN searches and accepts the consoles that pick
-// the list, into the same menu as every other way in.
-func startLANDiscovery(ctx context.Context, cfg *Config, listenCfg minecraft.ListenConfig, conf nethernet.ListenConfig) (*minecraft.Listener, error) {
-	d, err := discovery.ListenConfig{Log: slog.Default().With("src", "lan")}.Listen(net.JoinHostPort("", strconv.Itoa(lanDiscoveryPort)))
+// the list, into the same menu as every other way in. Servers switched to
+// show on their own under LAN Games are announced on the same port
+// (lanworlds.go).
+func startLANDiscovery(ctx context.Context, cfg *Config, listenCfg minecraft.ListenConfig, conf nethernet.ListenConfig) (io.Closer, error) {
+	mux, err := listenLANMux(net.JoinHostPort("", strconv.Itoa(lanDiscoveryPort)), slog.Default().With("src", "lan"))
 	if err != nil {
 		return nil, err
 	}
+	d := mux.world()
 	sig := newLANSignaling(d, lanServerData(cfg))
 	d.ServerData(sig.card)
 	// See consolejoin.go for what consoles need on this route. multicast DNS
@@ -45,12 +49,24 @@ func startLANDiscovery(ctx context.Context, cfg *Config, listenCfg minecraft.Lis
 		return listenCfg.ListenNetwork(minecraft.NetherNet{Signaling: sig, ListenConfig: conf}, d.NetworkID())
 	})
 	if err != nil {
-		_ = d.Close()
+		_ = mux.Close()
 		return nil, err
 	}
 	slog.Info("LAN Games listener ready (Minecraft 26.60 and later)", "udpPort", lanDiscoveryPort, "name", cfg.ListName)
 	go acceptLoop(cfg, l, "NetherNet LAN")
-	return l, nil
+	go runLANWorlds(ctx, cfg, mux)
+	return lanCloser{l, mux}, nil
+}
+
+type lanCloser struct {
+	l   *minecraft.Listener
+	mux *lanMux
+}
+
+func (c lanCloser) Close() error {
+	err := c.l.Close()
+	_ = c.mux.Close()
+	return err
 }
 
 // lanSignaling is the LAN route's signaling (the discovery listener, with
@@ -61,12 +77,12 @@ func startLANDiscovery(ctx context.Context, cfg *Config, listenCfg minecraft.Lis
 // Only the player count is taken from it.
 type lanSignaling struct {
 	*consoleSignaling
-	d    *discovery.Listener
+	d    *lanWorld
 	mu   sync.Mutex
 	card *discovery.ServerData
 }
 
-func newLANSignaling(d *discovery.Listener, card *discovery.ServerData) *lanSignaling {
+func newLANSignaling(d *lanWorld, card *discovery.ServerData) *lanSignaling {
 	return &lanSignaling{consoleSignaling: newConsoleSignaling(d, "LAN"), d: d, card: card}
 }
 

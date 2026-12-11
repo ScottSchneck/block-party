@@ -421,6 +421,10 @@ type PanelServer struct {
 	// OutsideHTTPSHost is the same for friends outside: a name that leads
 	// to this home's internet address, on HTTPSPort.
 	OutsideHTTPSHost string
+	// LANVisible: also shown on its own under LAN Games (Bedrock only),
+	// with Players for its card.
+	LANVisible bool
+	Players    int
 }
 
 func loadServers(path string) ([]Server, error) {

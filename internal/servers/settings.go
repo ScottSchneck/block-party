@@ -147,8 +147,8 @@ var settingsSchema = []schemaGroup{
 			Help: "Given out by the panel so servers never clash."}, managed: true},
 		{Field: Field{Key: "transport", Label: "Connection type", Type: "readonly",
 			Help: "How consoles connect: NetherNet (newer) or RakNet. Change it in the advanced editor if you need to."}, managed: true},
-		{Field: Field{Key: "enable-lan-visibility", Label: "LAN visibility", Type: "readonly",
-			Help: "Kept off: the console server list answers LAN searches for all the panel's servers."}, managed: true},
+		{Field: Field{Key: "enable-lan-visibility", Label: "LAN visibility", Type: "readonly", Link: "overview",
+			Help: "Kept off here: only one program can answer LAN searches. To show this server on its own under LAN Games, use \"Show under LAN Games\" on the Overview tab."}, managed: true},
 	}},
 }
 
