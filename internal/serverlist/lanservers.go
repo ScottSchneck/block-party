@@ -81,7 +81,7 @@ func runLANServers(ctx context.Context, cfg *Config, mux *lanMux) {
 // lanServer is the list's line to one server's own LAN socket.
 type lanServer struct {
 	mux  *lanMux
-	name string
+	name string // as in the panel; set before listen starts, read-only after
 	conn *net.UDPConn
 	dst  *net.UDPAddr
 	me   uint64 // the network ID the list searches with
@@ -149,7 +149,7 @@ func (s *lanServer) listen() {
 		var to uint64
 		switch pk := pk.(type) {
 		case *discovery.ResponsePacket:
-			s.answered(sender, data)
+			s.answered(sender, s.named(pk, sender, data))
 			continue
 		case *discovery.MessagePacket:
 			to = pk.RecipientID
@@ -170,6 +170,30 @@ func (s *lanServer) listen() {
 		}
 		_, _ = s.mux.conn.WriteTo(data, addr)
 	}
+}
+
+// named puts the server's name from the panel on the top line of its entry,
+// where the game shows the world's name ("Bedrock level" unless someone
+// renamed it). The line under it, the server's own name setting, stays.
+// If the entry has anything this panel doesn't know how to write back
+// exactly (a newer game's format), it's passed on as it came.
+func (s *lanServer) named(pk *discovery.ResponsePacket, sender uint64, data []byte) []byte {
+	var d discovery.ServerData
+	if err := d.UnmarshalBinary(pk.ApplicationData); err != nil {
+		return data
+	}
+	if same, err := d.MarshalBinary(); err != nil || !bytes.Equal(same, pk.ApplicationData) {
+		return data
+	}
+	if d.LevelName == s.name {
+		return data
+	}
+	d.LevelName = s.name
+	b, err := d.MarshalBinary()
+	if err != nil {
+		return data
+	}
+	return discovery.Marshal(&discovery.ResponsePacket{ApplicationData: b}, sender)
 }
 
 // answered records the server's entry and its network ID, so consoles'

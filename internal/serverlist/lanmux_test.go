@@ -146,7 +146,9 @@ func lanGameServer(t *testing.T, name string) (port int, d *discovery.Listener) 
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { d.Close() })
-	d.ServerData(&discovery.ServerData{LevelName: name, ServerName: name, ConnectionType: 4, MaxPlayerCount: 10})
+	// As a Bedrock server's entry: the world's name on top, its own name
+	// setting under it.
+	d.ServerData(&discovery.ServerData{LevelName: "Bedrock level", ServerName: name + "'s world", ConnectionType: 4, MaxPlayerCount: 10})
 	l, err := nethernet.ListenConfig{AllowAnonymous: true}.Listen(d)
 	if err != nil {
 		t.Fatal(err)
@@ -204,7 +206,12 @@ func TestLANServersJoin(t *testing.T) {
 		}
 	}
 	if !names["Family Servers"] || !names["Family World"] || !names["Creative"] {
-		t.Fatalf("under LAN Games: %v", names)
+		t.Fatalf("under LAN Games: %v (want each server's name from the panel on top)", names)
+	}
+	for _, d := range cards {
+		if d.LevelName == "Creative" && d.ServerName != "Creative's world" {
+			t.Errorf("the line under the name changed: %q", d.ServerName)
+		}
 	}
 
 	dctx, dcancel := context.WithTimeout(ctx, 20*time.Second)

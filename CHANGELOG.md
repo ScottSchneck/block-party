@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.2
+
+- A server shown on its own under LAN Games now has its name from the
+  panel on the top line, in place of its world's name ("Bedrock level").
+
 ## 1.9.1
 
 - **LAN Games, fixed.** In 1.9.0, picking a server shown on its own under
