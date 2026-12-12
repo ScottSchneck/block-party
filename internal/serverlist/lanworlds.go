@@ -28,6 +28,13 @@ import (
 // menu, so none of the HTTPS a 26.70 console wants after one: like joining
 // the list over LAN Games, nothing here needs a certificate.
 
+// lanServerEntries turns on servers' own LAN Games entries. Off since
+// 1.9.1: a Bedrock Dedicated Server's join endpoint refuses offers without
+// the console's identity (error 37, identity not allowed), and consoles
+// never send one when they pick a LAN game, so passing the offer on can't
+// work. Kept for a version that carries the game traffic itself.
+const lanServerEntries = false
+
 // lanWorldsInterval is how often the shown servers are brought up to date.
 const lanWorldsInterval = 2 * time.Second
 

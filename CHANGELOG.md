@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.1
+
+- **Hid the LAN Games card from 1.9.0.** A Minecraft server turns away
+  consoles that join it straight from LAN Games (they show "Nethernet"),
+  so the card is hidden and servers aren't listed there on their own for
+  now. The Server List under LAN Games works as before. If you turned the
+  card on, that choice is kept for when it comes back.
+
 ## 1.9.0
 
 - **Show a server on its own under LAN Games.** Each Bedrock server's

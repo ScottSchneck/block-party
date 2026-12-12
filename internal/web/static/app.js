@@ -3501,7 +3501,8 @@ function inviteText(v, name) {
 // Friends): consoles at home then join it directly, without the menu.
 function renderOverviewLAN(id) {
   const s = serverList.find((x) => x.id === id);
-  const bedrock = s && s.type !== "java" && s.type !== "hytale";
+  // Hidden since 1.9.1: the server refuses consoles joining this way.
+  const bedrock = false && s && s.type !== "java" && s.type !== "hytale";
   $("ov-lan-card").hidden = !bedrock;
   if (!bedrock) return;
   const on = !!s.lanVisible;

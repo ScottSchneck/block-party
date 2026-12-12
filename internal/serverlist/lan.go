@@ -54,7 +54,9 @@ func startLANDiscovery(ctx context.Context, cfg *Config, listenCfg minecraft.Lis
 	}
 	slog.Info("LAN Games listener ready (Minecraft 26.60 and later)", "udpPort", lanDiscoveryPort, "name", cfg.ListName)
 	go acceptLoop(cfg, l, "NetherNet LAN")
-	go runLANWorlds(ctx, cfg, mux)
+	if lanServerEntries {
+		go runLANWorlds(ctx, cfg, mux)
+	}
 	return lanCloser{l, mux}, nil
 }
 
