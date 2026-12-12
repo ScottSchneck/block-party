@@ -425,6 +425,9 @@ type PanelServer struct {
 	// with Players for its card.
 	LANVisible bool
 	Players    int
+	// LANPort: the server's own LAN socket on 127.0.0.1 while it's shown
+	// under LAN Games, or 0.
+	LANPort int
 }
 
 func loadServers(path string) ([]Server, error) {

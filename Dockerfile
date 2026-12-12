@@ -17,6 +17,15 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
       -o /out/blockparty ./cmd/blockparty
 
+# ---- LAN helper ----
+# Loaded into Bedrock servers shown under LAN Games: moves their own LAN
+# socket off port 7551 (the console server list's) to a private port the
+# list passes LAN Games to. See lanhelper/lanhelper.c.
+FROM debian:bookworm-slim AS lanhelper
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
+COPY lanhelper/lanhelper.c /src/lanhelper.c
+RUN mkdir -p /out && gcc -O2 -Wall -Wextra -Werror -shared -fPIC -o /out/blockparty-lan.so /src/lanhelper.c -ldl
+
 # ---- rclone, for off-site backups ----
 # The official release, checked against its published SHA-256.
 FROM debian:bookworm-slim AS rclone
@@ -42,6 +51,7 @@ RUN apt-get update && \
     mkdir -p /config /data && chown 99:100 /config /data
 COPY --from=build /out/blockparty /usr/local/bin/blockparty
 COPY --from=rclone /out/rclone /usr/local/bin/rclone
+COPY --from=lanhelper /out/blockparty-lan.so /usr/local/lib/blockparty-lan.so
 # Lets the panel use port 53 (DNS) without running as root.
 RUN setcap cap_net_bind_service=+ep /usr/local/bin/blockparty
 # The panel runs as nobody:users (99:100, the owner Unraid uses for appdata),

@@ -33,9 +33,10 @@ type lanMux struct {
 	conn net.PacketConn
 	log  *slog.Logger
 
-	mu     sync.Mutex
-	worlds map[uint64]*lanWorld
-	peers  map[uint64]lanPeer
+	mu      sync.Mutex
+	worlds  map[uint64]*lanWorld
+	remotes map[uint64]*lanServer // game servers answering for themselves, by their network ID
+	peers   map[uint64]lanPeer
 
 	nonce    uint64
 	sequence atomic.Uint64
@@ -73,7 +74,7 @@ func listenLANMux(addr string, log *slog.Logger) (*lanMux, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := &lanMux{conn: conn, log: log, worlds: map[uint64]*lanWorld{}, peers: map[uint64]lanPeer{},
+	m := &lanMux{conn: conn, log: log, worlds: map[uint64]*lanWorld{}, remotes: map[uint64]*lanServer{}, peers: map[uint64]lanPeer{},
 		nonce: rand.Uint64(), received: map[lanReliableKey]time.Time{}, closed: make(chan struct{})}
 	go m.listen()
 	return m, nil
@@ -160,18 +161,42 @@ func (m *lanMux) handle(data []byte, addr net.Addr) error {
 		}
 		m.peers[sender] = p
 	}
+	// Packets for a game server answering for itself go to it unchanged:
+	// it acknowledges, repeats and answers them itself.
+	var remote *lanServer
+	switch pk := pk.(type) {
+	case *discovery.MessagePacket:
+		remote = m.remotes[pk.RecipientID]
+	case *discovery.ReliablePacket:
+		remote = m.remotes[pk.RecipientID]
+	case *discovery.AcknowledgementPacket:
+		remote = m.remotes[pk.RecipientID]
+	}
 	m.mu.Unlock()
+	if remote != nil {
+		remote.toServer(data)
+		return nil
+	}
 
 	switch pk := pk.(type) {
 	case *discovery.RequestPacket:
 		m.mu.Lock()
 		ws := worldList(m.worlds)
+		rs := make([]*lanServer, 0, len(m.remotes))
+		for _, r := range m.remotes {
+			rs = append(rs, r)
+		}
 		m.mu.Unlock()
 		for _, w := range ws {
 			if d := w.pong.Load(); d != nil {
 				if err := m.write(&discovery.ResponsePacket{ApplicationData: *d}, w.id, addr); err != nil {
 					return fmt.Errorf("response: %w", err)
 				}
+			}
+		}
+		for _, r := range rs {
+			if b := r.response(); b != nil {
+				_, _ = m.conn.WriteTo(b, addr)
 			}
 		}
 	case *discovery.MessagePacket:
@@ -229,6 +254,18 @@ func (m *lanMux) deliver(pk *discovery.MessagePacket, sender uint64) {
 	}
 	sig.NetworkID = strconv.FormatUint(sender, 10)
 	w.notify(sig)
+}
+
+// peerAddr is where a console's packets come from, if it's been heard from
+// lately.
+func (m *lanMux) peerAddr(id uint64) net.Addr {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	p, ok := m.peers[id]
+	if !ok || time.Since(p.t) >= lanPeerLifetime {
+		return nil
+	}
+	return p.addr
 }
 
 // send sends a world's signal to a console: reliably (repeated until

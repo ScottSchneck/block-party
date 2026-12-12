@@ -460,6 +460,9 @@ type Joinable struct {
 	LANVisible bool
 	// Players is how many are on it now.
 	Players int
+	// LANPort: where its own LAN socket is while it's shown under LAN
+	// Games (lanvisible.go), or 0.
+	LANPort int
 }
 
 // Joinable returns the panel's servers for the console menu. Only running
@@ -485,6 +488,7 @@ func (m *Manager) Joinable() []Joinable {
 		} else {
 			j.Bedrock = true
 			j.LANVisible = s.LANVisible()
+			j.LANPort = s.LANPort()
 		}
 		out = append(out, j)
 	}

@@ -3498,19 +3498,34 @@ function inviteText(v, name) {
 }
 
 // A Bedrock server can also be shown on its own under LAN Games (Play →
-// Friends): consoles at home then join it directly, without the menu.
+// Friends), the way a world hosted on a console is: consoles at home join
+// it the LAN way, without the menu or a certificate, and without a
+// Microsoft account if the server's sign-in check is off. It takes effect
+// when the server next starts.
 function renderOverviewLAN(id) {
   const s = serverList.find((x) => x.id === id);
-  // Hidden since 1.9.1: the server refuses consoles joining this way.
-  const bedrock = false && s && s.type !== "java" && s.type !== "hytale";
+  const bedrock = s && s.type !== "java" && s.type !== "hytale";
   $("ov-lan-card").hidden = !bedrock;
   if (!bedrock) return;
   const on = !!s.lanVisible;
-  $("ov-lan-text").textContent = on
-    ? (s.state === "running"
-      ? `Shown on its own under Play → Friends → LAN Games. Consoles at home join it straight away, without the server list menu. It's still in the server list too.`
-      : `Shown on its own under LAN Games while it's running. It's still in the server list too.`)
-    : "Only in the server list. Turn this on to also show it on its own under Play → Friends → LAN Games, so consoles at home can join it straight away.";
+  const live = s.state === "running" || s.state === "starting";
+  let text;
+  if (!on) {
+    text = s.lanShown
+      ? "Leaves LAN Games after a restart. It stays in the server list."
+      : "Only in the server list. Turn this on to also show it on its own under Play → Friends → LAN Games, like a world hosted on a console. Consoles at home then join it straight away.";
+  } else if (s.lanShown) {
+    text = "Shown on its own under Play → Friends → LAN Games. Consoles at home join it straight away. It's still in the server list too.";
+  } else if (live) {
+    text = "Restart the server to show it under LAN Games.";
+  } else {
+    text = "Shows under Play → Friends → LAN Games when it's running. It's still in the server list too.";
+  }
+  $("ov-lan-text").textContent = text;
+  const note = on
+    ? " Players need a Microsoft account unless you turn off Settings → Security → Check Xbox sign-in for this server."
+    : "";
+  $("ov-lan-text").textContent += note;
   const actions = [];
   if (access(s) >= CARE) {
     actions.push(btn(on ? "Stop showing under LAN Games" : "Show under LAN Games", async (ev) => {
@@ -3523,6 +3538,16 @@ function renderOverviewLAN(id) {
         refresh();
       } catch (err) { alert(err.message); b.disabled = false; }
     }, on ? "" : "primary"));
+    if (live && on !== !!s.lanShown) {
+      actions.push(btn("Restart now", async (ev) => {
+        const b = ev.currentTarget;
+        b.disabled = true;
+        try {
+          await post(`/api/servers/${encodeURIComponent(id)}/restart`);
+          refresh();
+        } catch (err) { alert(err.message); b.disabled = false; }
+      }, "primary"));
+    }
   }
   $("ov-lan-actions").replaceChildren(...actions);
 }

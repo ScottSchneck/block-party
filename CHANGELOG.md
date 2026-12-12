@@ -2,11 +2,17 @@
 
 ## 1.9.1
 
-- **Hid the LAN Games card from 1.9.0.** A Minecraft server turns away
-  consoles that join it straight from LAN Games (they show "Nethernet"),
-  so the card is hidden and servers aren't listed there on their own for
-  now. The Server List under LAN Games works as before. If you turned the
-  card on, that choice is kept for when it comes back.
+- **LAN Games, fixed.** In 1.9.0, picking a server shown on its own under
+  LAN Games ended in "Nethernet". Now each server you switch on answers LAN
+  Games itself, the way a world hosted on a console does, and the console
+  joins it directly. Any number of servers can be shown, alongside the
+  server list.
+- **No Microsoft account needed** for those servers if you turn off that
+  server's Settings → Security → **Check Xbox sign-in**. (With it on, the
+  default, players still sign in. With it off, anyone on your home network
+  can use any gamertag on that server.)
+- The switch now takes effect when the server next starts; the card offers
+  **Restart now**.
 
 ## 1.9.0
 

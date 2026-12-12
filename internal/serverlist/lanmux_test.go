@@ -2,20 +2,15 @@ package serverlist
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"net"
-	"net/http"
-	"net/http/httptest"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/df-mc/go-nethernet"
 	"github.com/df-mc/go-nethernet/discovery"
-	"github.com/df-mc/go-nethernet/endpoint"
 )
 
 // lanConsole is a stand-in console: go-nethernet's own LAN discovery client,
@@ -137,141 +132,131 @@ type notifierFunc func(*nethernet.Signal)
 
 func (f notifierFunc) NotifySignal(s *nethernet.Signal) bool { f(s); return true }
 
-// fakeBDS is a server with the join endpoint a Bedrock Dedicated Server has:
-// go-nethernet's HTTP handler in front of a NetherNet listener. It records
-// the offers it gets.
-type fakeBDS struct {
-	l      *nethernet.Listener
-	srv    *httptest.Server
-	mu     sync.Mutex
-	offers []string
-}
-
-func newFakeBDS(t *testing.T) *fakeBDS {
+// lanGameServer is a stand-in for a game server answering LAN Games itself
+// on a private port, as the LAN helper leaves it: go-nethernet's own LAN
+// server, which follows the game's. It takes connections without any
+// sign-in proof, as LAN joins have none.
+func lanGameServer(t *testing.T, name string) (port int, d *discovery.Listener) {
 	t.Helper()
-	h := endpoint.HandlerConfig{}.New()
-	f := &fakeBDS{}
-	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost {
-			b, _ := io.ReadAll(r.Body)
-			f.mu.Lock()
-			f.offers = append(f.offers, string(b))
-			f.mu.Unlock()
-			r.Body = io.NopCloser(strings.NewReader(string(b)))
-		}
-		h.ServeHTTP(w, r)
-	}))
-	t.Cleanup(f.srv.Close)
-	l, err := nethernet.ListenConfig{DisableTrickleICE: true, AllowAnonymous: true}.Listen(h)
+	free, _ := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	port = free.LocalAddr().(*net.UDPAddr).Port
+	free.Close()
+	d, err := discovery.ListenConfig{BroadcastAddress: &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9}}.Listen(net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	d.ServerData(&discovery.ServerData{LevelName: name, ServerName: name, ConnectionType: 4, MaxPlayerCount: 10})
+	l, err := nethernet.ListenConfig{AllowAnonymous: true}.Listen(d)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { l.Close() })
-	f.l = l
 	go func() {
 		for {
 			c, err := l.Accept()
 			if err != nil {
 				return
 			}
-			go func() { _, _ = c.Write([]byte("hello from the server")) }()
+			go func() { _, _ = c.Write([]byte("hello from " + name)) }()
 		}
 	}()
-	return f
+	return port, d
 }
 
-// A server shown on its own under LAN Games: a console that picks it gets
-// connected to the server itself, through the server's join endpoint.
-func TestLANRelayJoinsTheServer(t *testing.T) {
-	bds := newFakeBDS(t)
+// A server shown under LAN Games on its own: consoles find it next to the
+// list, and a console that picks it joins it the LAN way, with no sign-in
+// proof, through the list's port 7551.
+func TestLANServersJoin(t *testing.T) {
 	mux, err := listenLANMux("127.0.0.1:0", slog.Default())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer mux.Close()
-	r := newLANRelay(mux, "Family World", 19144, &Config{ListName: "Family Servers"})
-	r.base = bds.srv.URL
-	defer r.close()
-	r.card(2)
+	list := mux.world()
+	list.ServerData(&discovery.ServerData{LevelName: "Family Servers", ConnectionType: 4})
+
+	portA, _ := lanGameServer(t, "Family World")
+	portB, _ := lanGameServer(t, "Creative")
+	running := true
+	var mu sync.Mutex
+	cfg := &Config{PanelServers: func() []PanelServer {
+		mu.Lock()
+		defer mu.Unlock()
+		return []PanelServer{
+			{Name: "Family World", Port: 19140, Running: running, LANPort: portA, LANVisible: true},
+			{Name: "Creative", Port: 19142, Running: true, LANPort: portB, LANVisible: true},
+			{Name: "Not shown", Port: 19144, Running: true},
+		}
+	}}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go runLANServers(ctx, cfg, mux)
 
 	c := lanConsole(t, mux)
-	cards := waitCards(t, c, 1)
-	card := cards[r.w.id]
-	if card.LevelName != "Family World" || card.ServerName != "Family Servers" || card.PlayerCount != 2 ||
-		card.ConnectionType != 4 || card.Version == "" || card.Nonce == "" {
-		t.Errorf("card: %+v", card)
+	cards := waitCards(t, c, 3)
+	var familyID uint64
+	names := map[string]bool{}
+	for id, d := range cards {
+		names[d.LevelName] = true
+		if d.LevelName == "Family World" {
+			familyID = id
+		}
+	}
+	if !names["Family Servers"] || !names["Family World"] || !names["Creative"] {
+		t.Fatalf("under LAN Games: %v", names)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	// Like a console: no identity, addresses sent after the offer.
-	conn, err := nethernet.Dialer{AllowIdentitylessServer: true}.DialContext(ctx, r.w.NetworkID(), c)
+	dctx, dcancel := context.WithTimeout(ctx, 20*time.Second)
+	defer dcancel()
+	// No identity, as a console picking a LAN game sends none.
+	conn, err := nethernet.Dialer{AllowIdentitylessServer: true}.DialContext(dctx, strconv.FormatUint(familyID, 10), c)
 	if err != nil {
-		t.Fatalf("joining the server through LAN Games: %v", err)
+		t.Fatalf("joining a server shown under LAN Games: %v", err)
 	}
 	defer conn.Close()
 	b := make([]byte, 64)
 	_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
 	n, err := conn.Read(b)
-	if err != nil || string(b[:n]) != "hello from the server" {
-		t.Fatalf("read from the server: %q, %v", b[:n], err)
+	if err != nil || string(b[:n]) != "hello from Family World" {
+		t.Fatalf("read: %q, %v", b[:n], err)
 	}
-	bds.mu.Lock()
-	defer bds.mu.Unlock()
-	if len(bds.offers) != 1 || !strings.Contains(bds.offers[0], "a=candidate:") {
-		t.Errorf("offers the server got: %q", bds.offers)
+
+	// Stopped: it leaves LAN Games; the others stay.
+	mu.Lock()
+	running = false
+	mu.Unlock()
+	time.Sleep(lanServersInterval + 500*time.Millisecond)
+	time.Sleep(2500 * time.Millisecond) // the console forgets games not heard from
+	cards = waitCards(t, c, 2)
+	for _, d := range cards {
+		if d.LevelName == "Family World" {
+			t.Error("still shown after stopping")
+		}
 	}
 }
 
-// A server that's down: the console is told, not left waiting.
-func TestLANRelayServerDown(t *testing.T) {
+// A server that stops answering (hung, or its socket didn't move) isn't
+// shown: no stale entry for consoles to fail on.
+func TestLANServersNoAnswer(t *testing.T) {
 	mux, err := listenLANMux("127.0.0.1:0", slog.Default())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer mux.Close()
-	r := newLANRelay(mux, "Family World", 19144, &Config{ListName: "Family Servers"})
-	ln, _ := net.Listen("tcp", "127.0.0.1:0")
-	r.base = "http://" + ln.Addr().String()
-	ln.Close() // nothing listening there now
-	defer r.close()
-	r.card(0)
+	mux.world().ServerData(&discovery.ServerData{LevelName: "Family Servers"})
+	silent, _ := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	defer silent.Close()
+	cfg := &Config{PanelServers: func() []PanelServer {
+		return []PanelServer{{Name: "Family World", Running: true, LANPort: silent.LocalAddr().(*net.UDPAddr).Port, LANVisible: true}}
+	}}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go runLANServers(ctx, cfg, mux)
 	c := lanConsole(t, mux)
 	waitCards(t, c, 1)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	start := time.Now()
-	_, err = nethernet.Dialer{AllowIdentitylessServer: true}.DialContext(ctx, r.w.NetworkID(), c)
-	if err == nil {
-		t.Fatal("joined a server that's down")
-	}
-	if time.Since(start) > 8*time.Second {
-		t.Errorf("took %s to give up", time.Since(start))
-	}
-}
-
-func TestWithCandidates(t *testing.T) {
-	sdp := "v=0\r\na=candidate:1 1 udp 1 192.168.1.20 5000 typ host\r\n"
-	got := withCandidates(sdp, []string{"candidate:1 1 udp 1 192.168.1.20 5000 typ host", "a=candidate:2 1 udp 1 192.168.1.20 5001 typ host", "junk"})
-	want := sdp + "a=candidate:2 1 udp 1 192.168.1.20 5001 typ host\r\n"
-	if got != want {
-		t.Errorf("got %q", got)
-	}
-	if withCandidates(sdp, nil) != sdp {
-		t.Error("changed with nothing to add")
-	}
-}
-
-// The relay's join goes where the server's join endpoint is.
-func TestLANRelayBase(t *testing.T) {
-	mux, err := listenLANMux("127.0.0.1:0", slog.Default())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer mux.Close()
-	r := newLANRelay(mux, "x", 19144, &Config{})
-	defer r.close()
-	if r.base != "http://127.0.0.1:"+strconv.Itoa(19144) {
-		t.Errorf("base %q", r.base)
+	time.Sleep(3 * time.Second)
+	if n := len(c.Responses()); n != 1 {
+		t.Errorf("%d games under LAN Games, want just the list", n)
 	}
 }

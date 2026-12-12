@@ -36,6 +36,7 @@ while read line; do
       else echo "A previous save has not been completed."; fi;;
     save\ resume) held=; echo "Changes to the world are resumed.";;
     grow\ *) printf 'more' >> "worlds/${line#grow }";;
+    env\ *) echo "[INFO] env ${line#env }=$(printenv "${line#env }")";;
     *) echo "[INFO] got: $line";;
   esac
 done

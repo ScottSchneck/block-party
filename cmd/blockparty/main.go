@@ -182,7 +182,7 @@ func main() {
 		var out []serverlist.PanelServer
 		for _, j := range mgr.Joinable() {
 			p := serverlist.PanelServer{Name: j.Name, Port: j.Port, Running: j.Running, NetherNetPort: j.NetherNetPort,
-				LANVisible: j.LANVisible && j.Bedrock, Players: j.Players}
+				LANVisible: j.LANVisible && j.Bedrock, Players: j.Players, LANPort: j.LANPort}
 			if fp := servers.SignalingFrontPort(j.Port); j.Bedrock && front.Ready(fp) {
 				p.HTTPSHost, p.OutsideHTTPSHost, p.HTTPSPort = joins.Host(), joins.OutsideHost(), fp
 			}

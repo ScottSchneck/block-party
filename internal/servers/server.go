@@ -65,6 +65,9 @@ type Status struct {
 	Outside bool `json:"outside,omitempty"`
 	// LANVisible: shown on its own under LAN Games (Bedrock servers).
 	LANVisible bool `json:"lanVisible,omitempty"`
+	// LANShown: it's running with its own LAN socket, so it's under LAN
+	// Games now (LANVisible takes effect at the next start).
+	LANShown bool `json:"lanShown,omitempty"`
 	// Java servers: the Paper build, memory (MB), and a newer release when
 	// there is one ("1.21.5 (Paper build 12)").
 	Build    int    `json:"build,omitempty"`
@@ -126,6 +129,7 @@ type Server struct {
 	commands chan string // lines for the running process's stdin; closed when it exits
 	exited   chan struct{}
 	stopping bool // the current process was asked to stop
+	lanPort  int  // while running: where its own LAN socket is (lanvisible.go), or 0
 	crashes  []time.Time
 	restart  *time.Timer
 
@@ -215,7 +219,7 @@ func (s *Server) Status() Status {
 		ID: s.meta.ID, Name: s.meta.Name, Type: s.meta.Type, Version: s.meta.Version,
 		Port: s.meta.Port, State: s.state, Message: s.message, AutoStart: s.meta.AutoStart,
 		Players: []Player{}, Preview: s.meta.Preview, Waiting: len(s.attempts),
-		Outside: s.meta.Outside, LANVisible: s.meta.LANVisible && s.meta.Type != TypeJava && s.meta.Type != TypeHytale, HoldVersion: s.meta.HoldVersion, Hours: s.hoursStatusLocked(time.Now()),
+		Outside: s.meta.Outside, LANVisible: s.lanVisibleLocked(), LANShown: s.lanPort > 0 && s.state == StateRunning, HoldVersion: s.meta.HoldVersion, Hours: s.hoursStatusLocked(time.Now()),
 	}
 	if s.isJava() {
 		st.Build, st.MemoryMB = s.meta.Build, s.meta.MemoryMB
@@ -497,11 +501,13 @@ func (s *Server) startLocked() error {
 		// The execute bit gets lost when files are copied around by hand, which
 		// is the classic "Permission denied: ./bedrock_server". Set it every time.
 		_ = os.Chmod(bin, 0o755)
+		s.lanPort = s.lanPortForStartLocked()
 		if err := s.applyPanelProperties(false); err != nil {
 			s.addLineLocked("[Panel] Couldn't update server.properties: " + err.Error())
 		}
 		cmd = exec.Command(bin)
 		cmd.Env = append(os.Environ(), "LD_LIBRARY_PATH=.")
+		cmd.Env = append(cmd.Env, s.lanEnvLocked()...)
 	}
 	cmd.Dir = s.dir()
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -1119,9 +1125,14 @@ func (s *Server) applyPanelProperties(fresh bool) error {
 	}
 	p.set("server-port", fmt.Sprint(s.meta.Port))
 	p.set("server-portv6", fmt.Sprint(s.meta.PortV6))
-	// The console server list answers LAN searches on port 19132 for the
-	// whole container; a game server doing the same would clash with it.
-	p.set("enable-lan-visibility", "false")
+	// Only one program can answer LAN searches (port 7551): the console
+	// server list. A server shown under LAN Games answers on a private port
+	// the list passes searches to (lanvisible.go); the others stay off.
+	if s.lanPort > 0 {
+		p.set("enable-lan-visibility", "true")
+	} else {
+		p.set("enable-lan-visibility", "false")
+	}
 	// NetherNet gameplay ports: a fixed range per server (Mojang's file has
 	// the line commented out, so ports would otherwise be random), and,
 	// while friends outside can join, the same range at the home's internet
