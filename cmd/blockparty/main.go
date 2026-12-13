@@ -159,12 +159,20 @@ func main() {
 			slog.Info("consoles at home are sent to Bedrock servers by name, over HTTPS", "hostname", cfg.ConsoleHost, "certificate names", front.Names())
 		}
 	}
+	// Java servers started while this is true put their Geyser behind the
+	// front too (servers/geyserhttps.go).
+	mgr.SetHTTPSFront(func() bool {
+		return (joins.Host() != "" || joins.OutsideHost() != "") && front.HasCert()
+	})
 	syncFronts := func() {
 		targets := map[int]int{}
 		if joins.Host() != "" || joins.OutsideHost() != "" {
 			for _, j := range mgr.Joinable() {
-				if j.Bedrock && j.Running {
+				switch {
+				case j.Bedrock && j.Running:
 					targets[servers.SignalingFrontPort(j.Port)] = j.Port
+				case j.Running && j.GeyserSignalingPort > 0:
+					targets[servers.SignalingFrontPort(j.Port)] = j.GeyserSignalingPort
 				}
 			}
 		}
@@ -183,7 +191,7 @@ func main() {
 		for _, j := range mgr.Joinable() {
 			p := serverlist.PanelServer{Name: j.Name, Port: j.Port, Running: j.Running, NetherNetPort: j.NetherNetPort,
 				LANVisible: j.LANVisible && j.Bedrock, Players: j.Players, LANPort: j.LANPort}
-			if fp := servers.SignalingFrontPort(j.Port); j.Bedrock && front.Ready(fp) {
+			if fp := servers.SignalingFrontPort(j.Port); (j.Bedrock || j.GeyserSignalingPort > 0) && front.Ready(fp) {
 				p.HTTPSHost, p.OutsideHTTPSHost, p.HTTPSPort = joins.Host(), joins.OutsideHost(), fp
 			}
 			out = append(out, p)

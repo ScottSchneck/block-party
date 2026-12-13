@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9.3
+
+- **Consoles can join Java servers again** (Minecraft 26.70). Like Bedrock
+  servers, a Java server's Geyser now gets the panel's HTTPS in front of it
+  on port + 1, using the name and certificate from Settings → Consoles
+  joining worlds, and the server list sends consoles there by name.
+  - Restart Java servers with console players once after updating (twice
+    if Geyser hasn't made its config yet). The panel adds itself to
+    Geyser's `signaling-trusted-proxies` so Geyser still sees each console's
+    own address.
+  - Geyser needs a build with Minecraft 26.70 support (2.12.2 or newer):
+    press **Update** on Java servers that show an update for console
+    support.
+
 ## 1.9.2
 
 - A server shown on its own under LAN Games now has its name from the

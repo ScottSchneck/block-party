@@ -638,8 +638,13 @@ func (s *Server) javaCommand() (string, []string, error) {
 		// next port up, TCP for signaling and UDP for gameplay, since the
 		// Java server has TCP on its own port.
 		nn := strconv.Itoa(GeyserNetherNetPort(s.meta.Port))
+		signaling := nn
+		if s.geyserSignalPort > 0 {
+			// Behind the panel's HTTPS on port+1 (geyserhttps.go).
+			signaling = strconv.Itoa(s.geyserSignalPort)
+		}
 		args = append(args, "-DgeyserUdpPort="+strconv.Itoa(s.meta.Port),
-			"-DgeyserTransport=both", "-DgeyserSignalingPort="+nn, "-DgeyserWebrtcPort="+nn)
+			"-DgeyserTransport=both", "-DgeyserSignalingPort="+signaling, "-DgeyserWebrtcPort="+nn)
 		// Which addresses consoles are told to connect to: home, and the
 		// internet address while friends outside can join.
 		addrs := s.m.hostAddresses()

@@ -130,8 +130,11 @@ type Server struct {
 	exited   chan struct{}
 	stopping bool // the current process was asked to stop
 	lanPort  int  // while running: where its own LAN socket is (lanvisible.go), or 0
-	crashes  []time.Time
-	restart  *time.Timer
+	// while running: where its Geyser takes console joins behind the
+	// panel's HTTPS (geyserhttps.go), or 0
+	geyserSignalPort int
+	crashes          []time.Time
+	restart          *time.Timer
 
 	saveMu sync.Mutex // orders writes of .blockheads.json
 
@@ -488,6 +491,10 @@ func (s *Server) startLocked() error {
 			s.addLineLocked("[Panel] Couldn't update server.properties: " + err.Error())
 		}
 		s.consolesLive = s.consolesOnLocked() && s.consolesInstalledLocked()
+		s.geyserSignalPort = 0
+		if s.consolesLive {
+			s.geyserSignalPort = s.geyserBehindPanelLocked()
+		}
 		if s.consolesOnLocked() && !s.consolesLive {
 			s.addLineLocked("[Panel] Console support isn't installed yet, so only Java players can join. Use Update now to install it.")
 		}

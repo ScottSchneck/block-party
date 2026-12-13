@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -67,6 +68,10 @@ type Options struct {
 type Manager struct {
 	opts Options
 	log  *slog.Logger
+
+	// httpsFront reports whether the panel serves HTTPS for consoles
+	// (geyserhttps.go); nil until SetHTTPSFront.
+	httpsFront atomic.Pointer[func() bool]
 
 	// ctx is cancelled when the panel shuts down; installs and updates in
 	// progress stop, and no server starts. work counts them.
@@ -463,6 +468,9 @@ type Joinable struct {
 	// LANPort: where its own LAN socket is while it's shown under LAN
 	// Games (lanvisible.go), or 0.
 	LANPort int
+	// GeyserSignalingPort: where a Java server's Geyser takes console joins
+	// behind the panel's HTTPS (geyserhttps.go), or 0.
+	GeyserSignalingPort int
 }
 
 // Joinable returns the panel's servers for the console menu. Only running
@@ -485,6 +493,7 @@ func (m *Manager) Joinable() []Joinable {
 		j := Joinable{Name: st.Name, Port: st.Port, Running: running, Players: len(st.Players)}
 		if st.Type == TypeJava {
 			j.NetherNetPort = GeyserNetherNetPort(st.Port)
+			j.GeyserSignalingPort = s.GeyserSignalingPort()
 		} else {
 			j.Bedrock = true
 			j.LANVisible = s.LANVisible()
@@ -693,9 +702,10 @@ const bedrockUDPPortCount = 20
 // server itself listens on TCP on its own port (each server has two).
 func GeyserNetherNetPort(port int) int { return port + 1 }
 
-// SignalingFrontPort is where the panel serves HTTPS signaling for a Bedrock
-// server (see package signalfront): the next one up, which Bedrock leaves
-// free on NetherNet (server-portv6 is ignored there).
+// SignalingFrontPort is where the panel serves HTTPS signaling (package
+// signalfront): the next one up. Bedrock leaves it free on NetherNet
+// (server-portv6 is ignored there); a Java server's Geyser moves its own
+// join port off it while behind the panel's HTTPS (geyserhttps.go).
 func SignalingFrontPort(port int) int { return port + 1 }
 
 // HostAddresses are this container's addresses, for game servers that tell

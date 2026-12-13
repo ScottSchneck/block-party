@@ -62,7 +62,9 @@ func TestFrontPassesSignalingThrough(t *testing.T) {
 
 	got := make(chan string, 2)
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got <- r.Method + " " + r.URL.RequestURI()
+		// Geyser behind the front reads the console's address from
+		// X-Forwarded-For (it's told to trust the panel).
+		got <- r.Method + " " + r.URL.RequestURI() + " from " + r.Header.Get("X-Forwarded-For")
 		_, _ = io.WriteString(w, `{"ok":true}`)
 	}))
 	defer backend.Close()
@@ -96,7 +98,7 @@ func TestFrontPassesSignalingThrough(t *testing.T) {
 	if resp.StatusCode != 200 || string(body) != `{"ok":true}` {
 		t.Fatalf("got %d %q", resp.StatusCode, body)
 	}
-	if g := <-got; g != "GET /v1/join?version=1.26.70&protocol=2259&id=1" {
+	if g := <-got; g != "GET /v1/join?version=1.26.70&protocol=2259&id=1 from 127.0.0.1" {
 		t.Fatalf("server saw %q", g)
 	}
 	if seen == nil || seen.Subject.CommonName != "mc.example.org" {
